@@ -9,7 +9,7 @@ glyph-block Symbol-Arrow-Simple : for-width-kinds WideWidth1
 	glyph-block-import Common-Derivatives
 	glyph-block-import Symbol-Arrow-Shared : ArrowDims ArrowT MkArrowT
 
-	define dims : ArrowDims MosaicWidth MosaicWidthScalar
+	define dims : ArrowDims MosaicWidth
 	define Arrow : ArrowT dims
 	define MkArrow : MkArrowT dims
 
@@ -80,6 +80,9 @@ glyph-block Symbol-Arrow-Simple : for-width-kinds WideWidth1
 	MkArrow.single Arrow.rhsShape [MangleName 'arrowRightHR'] [MangleUnicode 0x21C1] arrowSB SymbolMid arrowRSB SymbolMid
 	MkArrow.single Arrow.lhsShape [MangleName 'arrowDownHL']  [MangleUnicode 0x21C2] arrowMidX arrowTop arrowMidX arrowBot
 	MkArrow.single Arrow.rhsShape [MangleName 'arrowDownHR']  [MangleUnicode 0x21C3] arrowMidX arrowTop arrowMidX arrowBot
+
+	MkArrow.single Arrow.rhsShape [MangleName 'arrowUpHRExt'] null arrowMidX BgOpBot arrowMidX BgOpTop
+
 
 	# Multibar
 	define DoubleBarShape : Arrow.Bar.dblShape doubleBarSpan
@@ -175,8 +178,8 @@ glyph-block Symbol-Arrow-Simple : for-width-kinds WideWidth1
 	MkArrow.double BarToBarShape Arrow.lhsShape [MangleName 'barArrowUpHL']    [MangleUnicode 0x2960] arrowMidX arrowBot arrowMidX arrowTop
 	MkArrow.double BarToBarShape Arrow.rhsShape [MangleName 'barArrowDownHR']  [MangleUnicode 0x2961] arrowMidX arrowTop arrowMidX arrowBot
 
-	[MkArrow.doubleAnchorAt 0.2] BarToBarShape Arrow.dblShape [MangleName 'barDhArrowLeft']  [MangleUnicode 0x2905] arrowRSB SymbolMid arrowSB SymbolMid
-	[MkArrow.doubleAnchorAt 0.2] BarToBarShape Arrow.dblShape [MangleName 'barDhArrowRight'] [MangleUnicode 0x2B36] arrowSB SymbolMid arrowRSB SymbolMid
+	[MkArrow.doubleAnchorAt 0.2] BarToBarShape Arrow.dblShape [MangleName 'barDhArrowLeft']  [MangleUnicode 0x2B36] arrowRSB SymbolMid arrowSB SymbolMid
+	[MkArrow.doubleAnchorAt 0.2] BarToBarShape Arrow.dblShape [MangleName 'barDhArrowRight'] [MangleUnicode 0x2905] arrowSB SymbolMid arrowRSB SymbolMid
 
 	MkArrow.double DoubleBarToBarShape DoubleBarArrowShape [MangleName 'barDblArrowLeft']  [MangleUnicode 0x2906] arrowRSB SymbolMid arrowSB SymbolMid
 	MkArrow.double DoubleBarToBarShape DoubleBarArrowShape [MangleName 'barDblArrowRight'] [MangleUnicode 0x2907] arrowSB SymbolMid arrowRSB SymbolMid
@@ -184,8 +187,8 @@ glyph-block Symbol-Arrow-Simple : for-width-kinds WideWidth1
 	[MkArrow.doubleAnchorAt htAnchorP 0.5] Arrow.tailShape Arrow.shape [MangleName 'htArrowLeft'] [MangleUnicode 0x21A2] arrowRSB SymbolMid arrowSB SymbolMid
 	[MkArrow.doubleAnchorAt htAnchorP 0.5] Arrow.tailShape Arrow.shape [MangleName 'htArrowRight'] [MangleUnicode 0x21A3] arrowSB SymbolMid arrowRSB SymbolMid
 
-	[MkArrow.doubleAnchorAt dhtAnchorP 0.4] Arrow.tailShape Arrow.dblShape [MangleName 'dhtArrowLeft']  [MangleUnicode 0x2916] arrowRSB SymbolMid arrowSB SymbolMid
-	[MkArrow.doubleAnchorAt dhtAnchorP 0.4] Arrow.tailShape Arrow.dblShape [MangleName 'dhtArrowRight'] [MangleUnicode 0x2B3B] arrowSB SymbolMid arrowRSB SymbolMid
+	[MkArrow.doubleAnchorAt dhtAnchorP 0.4] Arrow.tailShape Arrow.dblShape [MangleName 'dhtArrowLeft']  [MangleUnicode 0x2B3B] arrowRSB SymbolMid arrowSB SymbolMid
+	[MkArrow.doubleAnchorAt dhtAnchorP 0.4] Arrow.tailShape Arrow.dblShape [MangleName 'dhtArrowRight'] [MangleUnicode 0x2916] arrowSB SymbolMid arrowRSB SymbolMid
 
 	# Arrow to Bar/Diamond
 	define ArrowToBarShape : Arrow.toBarShapeT Arrow.shape
@@ -239,6 +242,11 @@ glyph-block Symbol-Arrow-Simple : for-width-kinds WideWidth1
 		MkArrow.single DoubleBarArrowShape 'longDblArrowLeft'  0x27F8 r SymbolMid l SymbolMid
 		MkArrow.single DoubleBarArrowShape 'longDblArrowRight' 0x27F9 l SymbolMid r SymbolMid
 
+		MkArrow.single Arrow.rhsShape 'longArrowLeftHR'  null r SymbolMid l SymbolMid
+		MkArrow.single Arrow.lhsShape 'longArrowLeftHL'  null r SymbolMid l SymbolMid
+		MkArrow.single Arrow.lhsShape 'longArrowRightHL' null l SymbolMid r SymbolMid
+		MkArrow.single Arrow.rhsShape 'longArrowRightHR' null l SymbolMid r SymbolMid
+
 		MkArrow.double Arrow.shape Arrow.shape 'longArrowLeftRight' 0x27F7 l SymbolMid r SymbolMid
 		MkArrow.double DoubleBarArrowShape DoubleBarArrowShape 'longDblArrowLeftRight' 0x27FA l SymbolMid r SymbolMid
 
@@ -246,3 +254,7 @@ glyph-block Symbol-Arrow-Simple : for-width-kinds WideWidth1
 		MkArrow.double BarToBarShape Arrow.shape 'longBarArrowRight' 0x27FC l SymbolMid r SymbolMid
 		MkArrow.double DoubleBarToBarShape DoubleBarArrowShape 'longBarDblArrowLeft'  0x27FD r SymbolMid l SymbolMid
 		MkArrow.double DoubleBarToBarShape DoubleBarArrowShape 'longBarDblArrowRight' 0x27FE l SymbolMid r SymbolMid
+
+glyph-block Symbol-Arrow-Simple-Aliases : begin
+	glyph-block-import Common-Derivatives
+	alias 'zNotationSchemaProjection' 0x2A21 'arrowUpHRExt.NWID'

@@ -179,7 +179,7 @@ glyph-block Letter-Latin-Upper-Q : begin
 	glyph-block-export QInnerDiagSw
 	define QInnerDiagSw : AdviceStroke 4
 
-	define QInnerVertSw : Math.min VJutStroke : VSwToH : (RightSB - SB) / 2 - [HSwToV Stroke]
+	define QInnerVertSw : Math.min VJutStroke : VSwToH : 0.5 * ((RightSB - SB) - [HSwToV : 2 * Stroke])
 
 	define QConfig : object
 		straight            { QStdBody                Stroke             QStraightTail      'capDesc' 'p' }
@@ -197,22 +197,23 @@ glyph-block Letter-Latin-Upper-Q : begin
 
 	foreach { suffix { body swTailInner tailShape mkCapital mkSmcp } } [Object.entries QConfig] : do
 		create-glyph "Q.\(suffix)" : glyph-proc
-			local df : DivFrame 1
-			include : MarkSet.(mkCapital)
-			include : body df CAP Stroke
+			local df : include : DivFrame 1
+			include : df.markSet.(mkCapital)
+			include : body      df CAP Stroke
 			include : tailShape df CAP swTailInner
 
 		create-glyph "smcpQ.\(suffix)" : glyph-proc
-			local df : DivFrame 1
-			include : MarkSet.(mkSmcp)
-			include : body df XH Stroke
+			local df : include : DivFrame 1
+			include : df.markSet.(mkSmcp)
+			include : body      df XH Stroke
 			include : tailShape df XH swTailInner
 
 		create-glyph "QSideways.\(suffix)" : glyph-proc
-			local df : DivFrame (XH / Width) 2 (XH * 0.1 / SB)
+			local df : DivFrame (XH / Width) 2 ((XH * 0.1) / SB)
 			include : PointingTo Width XH Width 0 : function [] : glyph-proc
-				include : body df (Width - SB) Stroke
-				include : tailShape df (Width - SB) swTailInner
+				include : body      df RightSB Stroke
+				include : tailShape df RightSB swTailInner
+				include : Translate 0 (SB / 2)
 
 	select-variant 'Q' 'Q'
 	alias 'cyrl/Qa' 0x51A 'Q'
@@ -229,7 +230,7 @@ glyph-block Letter-Latin-Upper-Q : begin
 		include : intersection
 			QInner
 			union
-				VBar.l (SB + BBD)      0 CAP BBS
+				VBar.l (SB      + BBD) 0 CAP BBS
 				VBar.r (RightSB - BBD) 0 CAP BBS
 
 		define terminalX : Middle + HookX
@@ -237,8 +238,8 @@ glyph-block Letter-Latin-Upper-Q : begin
 		define qTerminalY : BBS - Hook - BBD / 4
 		define [QTail x] : dispiro
 			widths.center BBS
-			flat (x) (CAP / 2)
-			curl (x) 0
+			flat x (CAP / 2)
+			curl x 0
 			arcvh
 			flat [Math.min (terminalX - 1) (x - qTerminalY)] qTerminalY
 			curl terminalX qTerminalY

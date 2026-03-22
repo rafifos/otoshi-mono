@@ -19,36 +19,36 @@ glyph-block Letter-Latin-Lower-N : begin
 		if trAnchor : set-base-anchor 'trailing' (trAnchor.x + SideJut) trAnchor.y
 
 	define [NHTB df top] : VBar.l df.leftSB 0 top
-	define [NTopLeftSerif df top] : begin
-		local sf : SerifFrame.fromDf df top 0
+	define [NTopLeftSerif df top _sw] : begin
+		local sf : SerifFrame.fromDf df top 0 (swRef -- _sw)
 		return sf.lt.outer
-	define [NBottomLeftSerif df y] : begin
-		local sf : SerifFrame.fromDf df Ascender y
+	define [NBottomLeftSerif df y _sw] : begin
+		local sf : SerifFrame.fromDf df Ascender y (swRef -- _sw)
 		return sf.lb.full
-	define [NBottomLeftOuterSerif df y] : begin
-		local sf : SerifFrame.fromDf df Ascender y
+	define [NBottomLeftOuterSerif df y _sw] : begin
+		local sf : SerifFrame.fromDf df Ascender y (swRef -- _sw)
 		return sf.lb.outer
-	define [NBottomLeftSerifAsymmetric df y] : begin
-		local sf : SerifFrame.fromDf df Ascender y
+	define [NBottomLeftSerifAsymmetric df y _sw] : begin
+		local sf : SerifFrame.fromDf df Ascender y (swRef -- _sw)
 		return sf.lb.fullSide
-	define [NBottomLeftYatSerif df y] : begin
-		local sf : SerifFrame.fromDf df Ascender y
+	define [NBottomLeftYatSerif df y _sw] : begin
+		local sf : SerifFrame.fromDf df Ascender y (swRef -- _sw)
 		return : if sf.enoughSpaceForFullSerifs sf.lb.full sf.lb.outer
 
-	define [NBottomRightSerifUpright df y] : glyph-proc
-		local sf : SerifFrame.fromDf df Ascender y
+	define [NBottomRightSerifUpright df y _sw] : glyph-proc
+		local sf : SerifFrame.fromDf df Ascender y (swRef -- _sw)
 		include sf.rb.full
 		include : AdjustTrailingAnchor
-	define [NBottomRightSerifItalic df y] : glyph-proc
-		local sf : SerifFrame.fromDf df Ascender y
+	define [NBottomRightSerifItalic df y _sw] : glyph-proc
+		local sf : SerifFrame.fromDf df Ascender y (swRef -- _sw)
 		include sf.rb.outer
 		include : AdjustTrailingAnchor
-	define [NBottomRightSerifAsymmetric df y] : glyph-proc
-		local sf : SerifFrame.fromDf df Ascender y
+	define [NBottomRightSerifAsymmetric df y _sw] : glyph-proc
+		local sf : SerifFrame.fromDf df Ascender y (swRef -- _sw)
 		include sf.rb.fullSide
 		include : AdjustTrailingAnchor
-	define [NBottomRightYatSerif df y] : begin
-		local sf : SerifFrame.fromDf df Ascender y
+	define [NBottomRightYatSerif df y _sw] : begin
+		local sf : SerifFrame.fromDf df Ascender y (swRef -- _sw)
 		return : if sf.enoughSpaceForFullSerifs sf.rb.full [no-shape]
 
 	define [EaredBody top left right yBR sw _ada _adb] : glyph-proc
@@ -69,23 +69,28 @@ glyph-block Letter-Latin-Lower-N : begin
 		include : VBar.l left 0 (top - DToothlessRise) sw
 		local ada : fallback _ada SmallArchDepthA
 		local adb : fallback _adb SmallArchDepthB
-		include : dispiro
-			widths.rhs sw
-			g4 left (top - DToothlessRise)
-			arch.rhs top (sw -- sw) (blendPre -- {})
-			flat right [Math.max (top - adb) (yBR + TINY)]
-			curl right yBR [heading Downward]
+		include : nShoulder.earlessCorner
+			left   -- left
+			right  -- right
+			top    -- top
+			bottom -- yBR
+			ada    -- ada
+			adb    -- adb
+			stroke -- sw
+			rise   -- DToothlessRise
 
 	define [EarlessRoundedBody top left right yBR sw _ada _adb] : glyph-proc
 		local ada : fallback _ada SmallArchDepthA
 		local adb : fallback _adb SmallArchDepthB
-		include : dispiro
-			widths.rhs sw
-			flat left 0 [heading Upward]
-			curl left [Math.max (top - ada) (0 + TINY)]
-			arch.rhs top (sw -- sw)
-			flat right [Math.max (top - adb) (yBR + TINY)]
-			curl right yBR [heading Downward]
+		include : nShoulder.earlessRounded
+			left   -- left
+			right  -- right
+			top    -- top
+			bottom -- yBR
+			ada    -- ada
+			adb    -- adb
+			stroke -- sw
+			leftY0 -- 0
 
 	define [EndingTail right yBot yBR sw] : glyph-proc
 		include : RightwardTailedBar right yBot yBR sw
@@ -139,7 +144,7 @@ glyph-block Letter-Latin-Lower-N : begin
 				begin NBottomLeftYatSerif
 				begin nothing
 
-	foreach { suffix { Body tailed {sLT sLB sRB} } } [Object.entries NConfig] : do
+	foreach { suffix { Body tailed { sLT sLB sRB } } } [Object.entries NConfig] : do
 		create-glyph "n.\(suffix)" : glyph-proc
 			include : MarkSet.e
 			set-base-anchor 'trailing' RightSB 0
@@ -148,6 +153,13 @@ glyph-block Letter-Latin-Lower-N : begin
 			if sLT : include : sLT [DivFrame 1] XH
 			if sLB : include : sLB [DivFrame 1] 0
 			if sRB : include : sRB [DivFrame 1] 0
+
+		if (!tailed) : create-glyph "Eng.\(suffix)" : glyph-proc
+			include : MarkSet.capDesc
+			include : Body CAP SB RightSB 0 Stroke ArchDepthA ArchDepthB
+			include : EngHook RightSB 0 Descender
+			if sLT : include : sLT [DivFrame 1] CAP
+			if sLB : include : sLB [DivFrame 1] 0
 
 		if (!tailed) : create-glyph "eng.\(suffix)" : glyph-proc
 			include : MarkSet.p
@@ -184,13 +196,13 @@ glyph-block Letter-Latin-Lower-N : begin
 					x2 -- ([mix SB m1 0.5] - [HSwToV : 0.5 * fine])
 					y2 -- 0
 					swBefore -- sw
-			if sLT : include : sLT [DivFrame 1] XH
-			if sLB : include : sLB [DivFrame 1] 0
+			if sLT : include : sLT [DivFrame 1] XH sw
+			if sLB : include : sLB [DivFrame 1] 0  sw
 
 		create-glyph "latn/Eta.\(suffix)" : glyph-proc
 			include : MarkSet.capDesc
 			include : LeaningAnchor.Below.VBar.r RightSB
-			include : Body CAP SB RightSB [if tailed (CAP - SmallArchDepthB + O) Descender] Stroke
+			include : Body CAP SB RightSB [if tailed (CAP - SmallArchDepthB + O) Descender] Stroke ArchDepthA ArchDepthB
 			if tailed : include : EndingTail RightSB Descender (CAP - SmallArchDepthB) Stroke
 			if sLT : include : sLT [DivFrame 1] CAP
 			if sLB : include : sLB [DivFrame 1] 0
@@ -225,8 +237,8 @@ glyph-block Letter-Latin-Lower-N : begin
 			include : dispiro
 				straight.down.start RightSB y2 [widths.rhs.heading sw Downward]
 				CurlyTail.f fine 0 m2 x2 (swBefore -- sw)
-			if sLT : include : sLT [DivFrame 1] XH
-			if sLB : include : sLB [DivFrame 1] 0
+			if sLT : include : sLT [DivFrame 1] XH sw
+			if sLB : include : sLB [DivFrame 1] 0  sw
 
 		if (!tailed) : create-glyph "engCrossedTail.\(suffix)" : glyph-proc
 			include : MarkSet.p
@@ -244,22 +256,22 @@ glyph-block Letter-Latin-Lower-N : begin
 		if (!tailed) : create-glyph "engPalatalHook.\(suffix)" : glyph-proc
 			local df : include : DivFrame para.advanceScaleM 1
 			include : df.markSet.p
-			local dfSub : DivFrame (0.75 * para.advanceScaleM) 2
-			include : Body XH dfSub.leftSB dfSub.rightSB 0 dfSub.mvs dfSub.smallArchDepthA dfSub.smallArchDepthB
-			include : EngHook dfSub.rightSB 0 Descender (sw -- dfSub.mvs)
-			if sLT : include : sLT dfSub XH
-			if sLB : include : sLB dfSub 0
+			local subDf : DivFrame (0.75 * para.advanceScaleM) 2
+			include : Body XH subDf.leftSB subDf.rightSB 0 subDf.mvs subDf.smallArchDepthA subDf.smallArchDepthB
+			include : EngHook subDf.rightSB 0 Descender (sw -- subDf.mvs)
+			if sLT : include : sLT subDf XH
+			if sLB : include : sLB subDf 0
 			include : PalatalHook.r
 				x -- df.rightSB
 				y -- 0
-				xLink -- dfSub.rightSB
-				refSw -- dfSub.mvs
-				maskOut -- [intersection [MaskBelow 0] [MaskLeft dfSub.rightSB]]
+				xLink -- subDf.rightSB
+				refSw -- subDf.mvs
+				maskOut -- [intersection [MaskBelow 0] [MaskLeft subDf.rightSB]]
 
 		if (!tailed && !sRB) : create-glyph "RInsular.\(suffix)" : glyph-proc
 			include : MarkSet.capDesc
 			include : LeaningAnchor.Below.VBar.l SB
-			include : Body CAP SB RightSB (-Descender) Stroke
+			include : Body CAP SB RightSB (-Descender) Stroke ArchDepthA ArchDepthB
 			include : RetroflexHook.rExt RightSB (-Descender)
 			include : VBar.l SB Descender 0
 			if sLT : include : sLT [DivFrame 1] CAP
@@ -276,12 +288,12 @@ glyph-block Letter-Latin-Lower-N : begin
 			local df : include : DivFrame para.advanceScaleMM 3
 			include : df.markSet.p
 
-			local dfHalf : df.slice 3 2
-			include : Body XH dfHalf.leftSB dfHalf.rightSB [if tailed (XH - dfHalf.smallArchDepthB + O) 0] dfHalf.mvs dfHalf.smallArchDepthA dfHalf.smallArchDepthB
-			if tailed : include : EndingTail dfHalf.rightSB 0 (XH - dfHalf.smallArchDepthB) dfHalf.mvs
-			if sLT : include : sLT dfHalf XH
-			if sLB : include : sLB dfHalf 0
-			if sRB : include : sRB dfHalf 0
+			local subDf : df.slice 3 2
+			include : Body XH subDf.leftSB subDf.rightSB [if tailed (XH - subDf.smallArchDepthB + O) 0] df.mvs subDf.smallArchDepthA subDf.smallArchDepthB
+			if tailed : include : EndingTail subDf.rightSB 0 (XH - subDf.smallArchDepthB) df.mvs
+			if sLT : include : sLT subDf XH
+			if sLB : include : sLB subDf 0
+			if sRB : include : sRB subDf 0
 
 			include : MidHook.m df XH
 
@@ -303,6 +315,7 @@ glyph-block Letter-Latin-Lower-N : begin
 	select-variant 'cyrl/pe.italic/descBase' (shapeFrom -- 'n')
 	alias 'cyrl/pe.BGR' null 'cyrl/pe.italic'
 
+	select-variant 'Eng' 0x14A (follow -- 'eng')
 	select-variant 'eng' 0x14B
 	link-reduced-variant 'eng/phoneticRight' 'eng'
 	select-variant 'nHookLeft' 0x272
@@ -333,11 +346,12 @@ glyph-block Letter-Latin-Lower-N : begin
 	CreateAccentedComposition 'nAcute.PLK' null 'n' 'kreskaAbove'
 
 	do "n with Apostrophe"
-		derive-glyphs 'nApostrophe/comma' null 'commaAbove/asPunctuation' : function [src gr] : glyph-proc
-			include : with-transform [Translate (Middle + SB) 0]
+		glyph-block-import Mark-Shared-Metrics : markMiddle
+		derive-glyphs 'nApostrophe/commaTL' null 'commaAbove/asPunctuation' : function [src gr] : glyph-proc
+			include : with-transform [Translate (SB - markMiddle) 0]
 				refer-glyph src
 
-		derive-composites 'nApostrophe' 0x149 'n' 'nApostrophe/comma'
+		derive-composites 'nApostrophe' 0x149 'n' 'nApostrophe/commaTL'
 
 	glyph-block-import Letter-Blackboard : BBS BBD BBBarLeft
 	create-glyph 'mathbb/n' 0x1D55F : glyph-proc

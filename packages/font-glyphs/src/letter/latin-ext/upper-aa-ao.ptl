@@ -65,11 +65,11 @@ glyph-block Letter-Latin-Upper-AA-AO : begin
 
 				create-glyph "\(prefix)/AU/Left.\(suffix)" : glyph-proc
 					define df : include : DivFrame adws 3.5
-					local { subDf shift } : SubDfAndShift 1 df
+					local subDf : df.slice 3 2
 					include : AShape.LetterBottomRightRemoved subDf bodyShape slabKind CAP df.mvs
 				create-glyph "\(prefix)/AU/LeftMask.\(suffix)" : glyph-proc
 					define df : include : DivFrame adws 3.5
-					local { subDf shift } : SubDfAndShift 1 df
+					local subDf : df.slice 3 2
 					include : union
 						MaskAbove : [AShape.BarPos bodyShape slabKind CAP] - df.mvs
 						MaskLeft  : subDf.width / 2
@@ -133,14 +133,13 @@ glyph-block Letter-Latin-Upper-AA-AO : begin
 				include : difference [refer-glyph right]
 					intersection [refer-glyph mask] [MaskLeft (subDf.width / 2 + shift)]
 
-	do "RHA"
+	do "Rha"
 		glyph-block-import Letter-Shared-Shapes : SerifFrame WithSerifOverflowMask
 		glyph-block-import Letter-Latin-Upper-P : PShape PConfig
 		glyph-block-import Letter-Latin-X : XConfig XLetterForm XSerifs
 		glyph-block-import Letter-Latin-Lower-AE-OE : BuildRha
 
-		foreach { suffix { fGap slabs revSlabs } } [Object.entries PConfig] : do
-			local fMotion : slabs === PShape.SlabMotion
+		foreach { suffix { fGap { slabs revSlabs } } } [Object.entries PConfig] : do
 			local fSlabBot : slabs && slabs !== PShape.SlabMotion
 
 			create-glyph "cyrl/Rha/left.\(suffix)" : glyph-proc
@@ -151,7 +150,9 @@ glyph-block Letter-Latin-Upper-AA-AO : begin
 
 				include : difference
 					PShape CAP (df -- subDf) (slab -- slabs)
-					if fGap [PShape.OpenGap (df -- subDf) (top -- CAP) (bot -- [if fSlabBot df.mvs 0])] [glyph-proc]
+					if fGap
+						PShape.OpenGap (df -- subDf) (top -- CAP) (bot -- [if fSlabBot df.mvs 0])
+						no-shape
 
 		foreach { suffix {stroke1 stroke2 serifShape fMaskBase} } [Object.entries XConfig] : do
 			define [letterShape df top bot turn tension] : glyph-proc
