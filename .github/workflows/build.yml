@@ -373,25 +373,21 @@ jobs:
 
       - name: Patch fonts with NerdFonts
         run: |
-          mkdir -p dist-nerdfont
+          mkdir -p nf-input dist-nerdfont/${{ matrix.batch }}
 
-          # Find only hinted TTF files (exclude TTF-Unhinted directory) and patch them
-          find dist/ -path "*/TTF/*.ttf" -type f | while read -r font_file; do
-            # Get the relative path from dist/
-            rel_path="${font_file#dist/}"
-            # Create the output directory structure
-            output_dir="dist-nerdfont/$(dirname "$rel_path")"
-            mkdir -p "$output_dir"
+          # Copy only hinted TTF files to a flat input directory for the patcher
+          find dist/ -path "*/TTF/*.ttf" -type f -exec cp {} nf-input/ \;
 
-            echo "Patching hinted TTF: $font_file"
+          if [ "$(ls -A nf-input/)" ]; then
+            echo "Patching hinted TTF files for ${{ matrix.batch }}..."
             docker run --rm \
-              -v "$PWD/dist:/in:Z" \
-              -v "$PWD/dist-nerdfont:/out:Z" \
+              -v "$PWD/nf-input:/in:Z" \
+              -v "$PWD/dist-nerdfont/${{ matrix.batch }}:/out:Z" \
               nerdfonts/patcher \
-              --complete --careful \
-              --outputdir "/out/$(dirname "$rel_path")" \
-              "/in/$rel_path" || echo "Failed to patch $font_file, continuing..."
-          done
+              --complete --careful || echo "Failed to patch fonts, continuing..."
+          else
+            echo "No hinted TTF files found to patch"
+          fi
 
       - name: Upload patched batch artifacts
         uses: actions/upload-artifact@v4
@@ -432,13 +428,13 @@ jobs:
           mkdir -p final-nerdfont/${{ matrix.family }}
 
           # Copy original fonts for this family
-          if [ -d "all-fonts/dist/${{ matrix.family }}" ]; then
-            cp -r all-fonts/dist/${{ matrix.family }}/* final-dist/${{ matrix.family }}/
+          if [ -d "all-fonts/${{ matrix.family }}" ]; then
+            cp -r all-fonts/${{ matrix.family }}/* final-dist/${{ matrix.family }}/
           fi
 
           # Copy patched fonts for this family
-          if [ -d "all-nerdfont/dist-nerdfont/${{ matrix.family }}" ]; then
-            cp -r all-nerdfont/dist-nerdfont/${{ matrix.family }}/* final-nerdfont/${{ matrix.family }}/
+          if [ -d "all-nerdfont/${{ matrix.family }}" ]; then
+            cp -r all-nerdfont/${{ matrix.family }}/* final-nerdfont/${{ matrix.family }}/
           fi
 
       - name: Upload family artifacts (Original)
