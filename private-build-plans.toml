@@ -1,5 +1,5 @@
 # +----------------+
-# + Version 33.2.2 +
+# + Version 34.3.0 +
 # +----------------+
 [buildPlans.OtoshiMono]
 family = "Otoshi Mono"
@@ -19,7 +19,7 @@ eight = "crossing-asymmetric"
 nine = "open-contour"
 capital-r = "curly-serifless"
 f = "flat-hook-serifless"
-t = "bent-hook-short-neck2"
+t = "flat-hook"
 asterisk = "hex-high"
 brace = "straight"
 guillemet = "straight"
@@ -85,7 +85,7 @@ eight = "crossing-asymmetric"
 nine = "open-contour"
 capital-r = "curly-serifless"
 f = "flat-hook-serifless"
-t = "bent-hook-short-neck2"
+t = "flat-hook"
 asterisk = "hex-high"
 brace = "straight"
 guillemet = "straight"
