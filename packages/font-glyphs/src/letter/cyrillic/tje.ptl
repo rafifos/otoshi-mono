@@ -9,66 +9,68 @@ glyph-block Letter-Cyrillic-Tje : begin
 	glyph-block-import CommonShapes
 	glyph-block-import Common-Derivatives
 	glyph-block-import Letter-Shared : CreateDependentComposite
-	glyph-block-import Letter-Shared-Shapes : SerifFrame
-	glyph-block-import Letter-Latin-Upper-F : EFVJutLength
+	glyph-block-import Letter-Shared-Metrics : EFVJutLength
 	glyph-block-import Letter-Latin-Upper-T : TConfig
 	glyph-block-import Letter-Cyrillic-Yeri : YeriConfig YeriBarPos
 
-	define [xBarMid df] : [mix df.leftSB df.rightSB 0.3] + OX
+	define [xTeMidBarLeft  df] : [mix df.leftSB df.rightSB 0.3] + OX
+	define [xYeriBowlRight df] : df.rightSB - OX
+
+	define [CyrTjeStroke df top] : df.adviceThinnerStroke2 2.75 3 top
 
 	define [LeftHalf df top sw slabTop slabBot] : glyph-proc
-		local left : xBarMid df
+		local left  : xTeMidBarLeft  df
+		local right : xYeriBowlRight df
 
 		local xTopBarLeft : df.leftSB - SideJut
-		local xTopBarRightSym : 2 * left + [HSwToV sw] - xTopBarLeft
-		local xTopBarRight : Math.max xTopBarRightSym : mix left df.rightSB 0.475
-
+		local xTopBarRight : mix xTopBarLeft (left + [HSwToV : 0.5 * sw]) 2
 		include : HBar.t xTopBarLeft xTopBarRight top sw
 
 		if slabTop : begin
-			local { jutTop jutBot jutMid } : EFVJutLength top YeriBarPos sw
-			include : VSerif.dl xTopBarLeft  top jutTop
-			include : VSerif.dr xTopBarRight top jutTop
+			local { jutTop jutBot jutMid } : EFVJutLength top 0 YeriBarPos sw
+			local swVJut : Math.min (VJutStroke * (sw / Stroke)) : VSwToH : 0.625 * (left - xTopBarLeft)
+			include : VSerif.dl xTopBarLeft  top jutTop swVJut
+			include : VSerif.dr xTopBarRight top jutTop swVJut
 
 		if slabBot : begin
-			include : HSerif.lb left 0 SideJut
+			local jut : Math.max Jut : mix [HSwToV HalfStroke] MidJutCenter ((6 / 7) * df.adws)
+			include : HSerif.lb left 0 (jut - [HSwToV HalfStroke]) sw
 
 	define [RightHalf Yeri df top sw] : glyph-proc
 		include : Yeri top
-			left   -- [xBarMid df]
-			right  -- df.rightSB
+			left   -- [xTeMidBarLeft  df]
+			right  -- [xYeriBowlRight df]
 			stroke -- sw
-		eject-contour 'serifYeriLT'
-		eject-contour 'serifYeriLB'
+			fSlab  -- false
 
 	foreach { suffix { adws doST doSB } } [Object.entries TConfig] : do
 		create-glyph "cyrl/Tje/leftHalf.\(suffix)" : glyph-proc
 			local df : include : DivFrame para.advanceScaleT 3
 			include : df.markSet.capital
 			local subDf : DivFrame adws 3
-			local shift : [xBarMid df] - [xBarMid subDf]
-			include : with-transform [ApparentTranslate shift 0]
-				LeftHalf subDf CAP df.mvs doST doSB
+			local xOffsetMid : [xTeMidBarLeft df] - [xTeMidBarLeft subDf]
+			include : with-transform [ApparentTranslate xOffsetMid 0]
+				LeftHalf subDf CAP [CyrTjeStroke df CAP] doST doSB
 
 		create-glyph "cyrl/tje.upright/leftHalf.\(suffix)" : glyph-proc
 			local df : include : DivFrame para.advanceScaleT 3
 			include : df.markSet.e
 			local subDf : DivFrame adws 3
-			local shift : [xBarMid df] - [xBarMid subDf]
-			include : with-transform [ApparentTranslate shift 0]
-				LeftHalf subDf XH df.mvs doST doSB
+			local xOffsetMid : [xTeMidBarLeft df] - [xTeMidBarLeft subDf]
+			include : with-transform [ApparentTranslate xOffsetMid 0]
+				LeftHalf subDf XH [CyrTjeStroke df XH] doST doSB
 
-	foreach { suffix { Uc Lc } } [Object.entries YeriConfig] : do
+	foreach { suffix { Uc Lc BGRc } } [Object.entries YeriConfig] : do
 		create-glyph "cyrl/Tje/rightHalf.\(suffix)" : glyph-proc
 			local df : include : DivFrame para.advanceScaleT 3
 			include : df.markSet.capital
-			include : RightHalf Uc df CAP df.mvs
+			include : RightHalf Uc df CAP [CyrTjeStroke df CAP]
 			DependentSelector.set currentGlyph : if (suffix === "corner") 'full' 'reduced'
 
 		create-glyph "cyrl/tje.upright/rightHalf.\(suffix)" : glyph-proc
 			local df : include : DivFrame para.advanceScaleT 3
 			include : df.markSet.e
-			include : RightHalf Lc df XH df.mvs
+			include : RightHalf Lc df XH [CyrTjeStroke df XH]
 			DependentSelector.set currentGlyph : if (suffix === "corner") 'full' 'reduced'
 
 	select-variant 'cyrl/Tje/leftHalf/full'
@@ -78,10 +80,10 @@ glyph-block Letter-Cyrillic-Tje : begin
 		follow    -- 'T'
 		shapeFrom -- 'cyrl/tje.upright/leftHalf'
 	select-variant 'cyrl/Tje/leftHalf/reduced'
-		follow    -- 'T/rtailBase'
+		follow    -- 'T/rTailBase'
 		shapeFrom -- 'cyrl/Tje/leftHalf'
 	select-variant 'cyrl/tje.upright/leftHalf/reduced'
-		follow    -- 'T/rtailBase'
+		follow    -- 'T/rTailBase'
 		shapeFrom -- 'cyrl/tje.upright/leftHalf'
 
 	select-variant 'cyrl/Tje/rightHalf'

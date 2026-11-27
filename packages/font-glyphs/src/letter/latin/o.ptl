@@ -2,18 +2,16 @@ $$include '../../meta/macros.ptl'
 
 import [mix linreg clamp fallback] from "@iosevka/util"
 
-
 glyph-module
 
 glyph-block Letter-Latin-O : begin
 	glyph-block-import CommonShapes
 	glyph-block-import Common-Derivatives
-	glyph-block-import Mark-Shared-Metrics : markHalfStroke
-	glyph-block-import Mark-Horn-And-Angle : HornBaseAnchor
+	glyph-block-import Mark-Horn-And-Angle : Horn
 	glyph-block-import Mark-Above : RingDims RingShape
 	glyph-block-import Mark-Adjustment : ExtendAboveBaseAnchors ExtendBelowBaseAnchors
 	glyph-block-import Letter-Shared : CreateAccentedComposition SetGrekUpperTonos
-	glyph-block-import Letter-Shared-Shapes : RetroflexHook
+	glyph-block-import Letter-Shared-Shapes : RetroflexHook FlatHookDepth
 	glyph-block-import Letter-Blackboard : BBS BBD
 
 	create-glyph 'O' 'O' : glyph-proc
@@ -37,11 +35,6 @@ glyph-block Letter-Latin-O : begin
 	alias 'cyrl/O' 0x41E 'O'
 	alias 'cyrl/o' 0x43E 'o'
 
-	create-glyph 'cyrl/uk/o' : glyph-proc
-		local df : include : DivFrame para.advanceScaleF 2
-		include : df.markSet.e
-		include : OShape XH 0 df.leftSB df.rightSB df.mvs df.smallArchDepthA df.smallArchDepthB
-
 	create-glyph 'cyrl/oNarrow' 0x1C82 : glyph-proc
 		local df : include : DivFrame para.advanceScaleF 2
 		include : df.markSet.e
@@ -54,43 +47,43 @@ glyph-block Letter-Latin-O : begin
 		define df : include : DivFrame para.advanceScaleT 3
 		include : df.markSet.capital
 		local dist : df.rightSB - df.leftSB
-		local gap : Math.min
+		include : OShapeFlatTB CAP 0 df.leftSB df.rightSB df.mvs df.archDepthA df.archDepthB : Math.min
 			Math.max (0.25 * dist) [HSwToV : Math.SQRT2 * rBroadOn]
 			Math.max (dist - [HSwToV : 3 * df.mvs]) [HSwToV df.mvs]
-		include : OShapeFlatTB CAP 0 df.leftSB df.rightSB df.mvs df.archDepthA df.archDepthB gap
-		include : DotAt df.middle (df.mvs / 2 + O) rBroadOn
-		include : DotAt df.middle (CAP - df.mvs / 2 - O) rBroadOn
+		include : DotAt df.middle (0   + df.mvs / 2) rBroadOn
+		include : DotAt df.middle (CAP - df.mvs / 2) rBroadOn
 
 	create-glyph 'cyrl/broadOn' 0x47B : glyph-proc
 		define df : include : DivFrame para.advanceScaleT 3
 		include : df.markSet.e
 		local dist : df.rightSB - df.leftSB
-		local gap : Math.min
+		include : OShapeFlatTB XH 0 df.leftSB df.rightSB df.mvs df.smallArchDepthA df.smallArchDepthB : Math.min
 			Math.max (0.25 * dist) [HSwToV : Math.SQRT2 * rBroadOn]
 			Math.max (dist - [HSwToV : 3 * df.mvs]) [HSwToV df.mvs]
-		include : OShapeFlatTB XH 0 df.leftSB df.rightSB df.mvs df.smallArchDepthA df.smallArchDepthB gap
-		include : DotAt df.middle (df.mvs / 2 + O) rBroadOn
-		include : DotAt df.middle (XH - df.mvs / 2 - O) rBroadOn
+		include : DotAt df.middle (0  + df.mvs / 2) rBroadOn
+		include : DotAt df.middle (XH - df.mvs / 2) rBroadOn
 
 	derive-multi-part-glyphs 'OHorn' 0x01A0 {'O' 'longHorn'} : function [srcs gr] : glyph-proc
-		local { base horn } srcs
+		local { base mark } srcs
 		include : MarkSet.capital
-		include : HornBaseAnchor RightSB CAP (Width / 2) (ArchDepthB) 0.5
+		local horn : Horn RightSB CAP Middle ArchDepthB (+2.0) (+0.5)
+		include : horn.anchor.base
 		include : difference
 			new-glyph : glyph-proc
 				include : MarkSet.capital
-				include [refer-glyph horn]
+				include [refer-glyph mark]
 			OShapeOutline.NoOvershoot CAP 0 SB RightSB nothing ArchDepthA ArchDepthB
 		include : refer-glyph base
 
 	derive-multi-part-glyphs 'oHorn' 0x01A1 {'o' 'longHorn'} : function [srcs gr] : glyph-proc
-		local { base horn } srcs
+		local { base mark } srcs
 		include : MarkSet.e
-		include : HornBaseAnchor RightSB XH (Width / 2) (ArchDepthB) 0.5
+		local horn : Horn RightSB XH Middle ArchDepthB (+2.0) (+0.5)
+		include : horn.anchor.base
 		include : difference
 			new-glyph : glyph-proc
 				include : MarkSet.e
-				include [refer-glyph horn]
+				include [refer-glyph mark]
 			OShapeOutline.NoOvershoot XH 0 SB RightSB nothing nothing nothing
 		include : refer-glyph base
 
@@ -98,14 +91,16 @@ glyph-block Letter-Latin-O : begin
 		local fine : 0.5 * OverlayStroke
 		include [refer-glyph 'O'] AS_BASE
 		include : dispiro
-			flat (SB + O + fine) [mix CAP 0 1.05] [widths.center : 2 * fine]
+			widths.center (2 * fine)
+			flat (SB      + O + fine) [mix CAP 0 1.05]
 			curl (RightSB - O - fine) [mix 0 CAP 1.05]
 
 	create-glyph 'oSlash' 0xF8 : glyph-proc
 		local fine : 0.5 * OverlayStroke
 		include [refer-glyph 'o'] AS_BASE
 		include : dispiro
-			flat (SB + O + fine) [mix XH 0 1.05] [widths.center : 2 * fine]
+			widths.center (2 * fine)
+			flat (SB      + O + fine) [mix XH 0 1.05]
 			curl (RightSB - O - fine) [mix 0 XH 1.05]
 
 	create-glyph 'oSideways' 0x1D11 : glyph-proc
@@ -119,10 +114,11 @@ glyph-block Letter-Latin-O : begin
 			local fine : 0.5 * OverlayStroke
 			include : OShape (Width - SB / 2) (SB / 2) (XH * 0.1) (XH * 0.9) nothing nothing nothing
 			include : dispiro
-				flat (SB + O + fine) [mix Width 0 1.05] [widths.center : 2 * fine]
-				curl (XH - SB - O - fine) [mix 0 Width 1.05]
+				widths.center (2 * fine)
+				flat ((0  + SB) + O + fine) [mix Width 0 1.05]
+				curl ((XH - SB) - O - fine) [mix 0 Width 1.05]
 
-	create-glyph 'Obar' 0x19F : glyph-proc
+	create-glyph 'OBar' 0x19F : glyph-proc
 		include : MarkSet.capital
 		local stroke : AdviceStroke2 2 3 CAP
 		include : OShape CAP 0 SB RightSB stroke ArchDepthA ArchDepthB
@@ -130,7 +126,7 @@ glyph-block Letter-Latin-O : begin
 			OShapeOutline.NoOvershoot CAP 0 SB RightSB stroke ArchDepthA ArchDepthB
 			HBar.m (SB + OX) (RightSB - OX) (CAP * 0.5) stroke
 
-	create-glyph 'obar' 0x275 : glyph-proc
+	create-glyph 'oBar' 0x275 : glyph-proc
 		include : MarkSet.e
 		local stroke : AdviceStroke2 2 3 XH
 		include : OShape XH 0 SB RightSB stroke nothing nothing
@@ -138,17 +134,17 @@ glyph-block Letter-Latin-O : begin
 			OShapeOutline.NoOvershoot XH 0 SB RightSB stroke nothing nothing
 			HBar.m (SB + OX) (RightSB - OX) (XH * 0.5) stroke
 
-	alias 'grek/capSymbolTheta' 0x3F4 'Obar'
+	alias 'grek/ThetaSymbol' 0x3F4 'OBar'
 
-	alias 'cyrl/Oe' 0x4E8 'Obar'
-	alias 'cyrl/oe' 0x4E9 'obar'
+	alias 'cyrl/Oe' 0x4E8 'OBar'
+	alias 'cyrl/oe' 0x4E9 'oBar'
 
 	derive-composites 'cyrl/OMonocular' 0xA668 'O' 'innerDot'
 	derive-composites 'cyrl/oMonocular' 0xA669 'o' 'innerDotSmall'
 	derive-composites 'cyrl/OBinocular' 0xA66A 'O' 'innerDoubleDot'
 	derive-composites 'cyrl/oBinocular' 0xA66B 'o' 'innerDoubleDotSmall'
 
-	alias 'bullEye' 0x298 'cyrl/OMonocular'
+	alias 'bullsEye' 0x298 'cyrl/OMonocular'
 
 	create-glyph 'cyrl/OCross' 0xA69A : glyph-proc
 		include : MarkSet.capital
@@ -158,7 +154,7 @@ glyph-block Letter-Latin-O : begin
 			OShapeOutline.NoOvershoot CAP 0 SB RightSB stroke ArchDepthA ArchDepthB
 			union
 				HBar.m (SB + OX) (RightSB - OX) (CAP * 0.5) stroke
-				VBar.m Middle O (CAP - O) [Math.min stroke : VSwToH : (RightSB - SB) / 2 - [HSwToV stroke]]
+				VBar.m Middle O (CAP - O) [Math.min stroke : VSwToH : 0.5 * ((RightSB - SB) - [HSwToV : 2 * stroke])]
 
 	create-glyph 'cyrl/oCross' 0xA69B : glyph-proc
 		include : MarkSet.e
@@ -168,7 +164,7 @@ glyph-block Letter-Latin-O : begin
 			OShapeOutline.NoOvershoot XH 0 SB RightSB stroke nothing nothing
 			union
 				HBar.m (SB + OX) (RightSB - OX) (XH * 0.5) stroke
-				VBar.m Middle O (XH - O) [Math.min stroke : VSwToH : (RightSB - SB) / 2 - [HSwToV stroke]]
+				VBar.m Middle O (XH - O) [Math.min stroke : VSwToH : 0.5 * ((RightSB - SB) - [HSwToV : 2 * stroke])]
 
 	create-glyph 'romanThousandCD' 0x2180 : glyph-proc
 		local df : include : DivFrame para.advanceScaleMM 3
@@ -192,11 +188,11 @@ glyph-block Letter-Latin-O : begin
 		local innerDist : dist - [HSwToV : 5 * df.mvs]
 		local arcXL : df.leftSB + innerDist * (1 / 4) + [HSwToV : 1 * df.mvs]
 		local arcXR : df.leftSB + innerDist * (3 / 4) + [HSwToV : 4 * df.mvs]
-		local heightGap : Math.min (df.mvs + (CAP - df.mvs * 4) / 5) (innerDist / 4 + df.mvs)
+		local heightGap : Math.min (CAP / 5 + df.mvs / 5) (innerDist / 4 + df.mvs)
 		local heightInner : CAP - 2 * heightGap
 		local smInner  : clamp (df.mvs * 1.5) (heightInner / 2 - TINY) (ArchDepth * heightInner / CAP)
-		local adaInner : [ArchDepthAOf smInner : arcXR - arcXL + df.leftSB * 2] * df.adws
-		local adbInner : [ArchDepthBOf smInner : arcXR - arcXL + df.leftSB * 2] * df.adws
+		local adaInner : [ArchDepthAOf smInner : (arcXR - arcXL) + df.leftSB * 2] * df.adws
+		local adbInner : [ArchDepthBOf smInner : (arcXR - arcXL) + df.leftSB * 2] * df.adws
 		include : OShapeFlatTB CAP 0 df.leftSB df.rightSB df.mvs ada adb gap
 		include : OShapeFlatTB (CAP - heightGap) (0 + heightGap) arcXL arcXR df.mvs adaInner adbInner gapInner
 		include : VBar.m df.middle (df.mvs / 2) (CAP - df.mvs / 2) df.mvs
@@ -215,37 +211,37 @@ glyph-block Letter-Latin-O : begin
 		local arcXR1 : df.leftSB + innerDist * (5 / 6) + [HSwToV : 6 * df.mvs]
 		local arcXL2 : df.leftSB + innerDist * (2 / 6) + [HSwToV : 2 * df.mvs]
 		local arcXR2 : df.leftSB + innerDist * (4 / 6) + [HSwToV : 5 * df.mvs]
-		local heightGap : Math.min (df.mvs + (CAP - df.mvs * 6) / 7) (innerDist / 6 + df.mvs)
+		local heightGap : Math.min (CAP / 7 + df.mvs / 7) (innerDist / 6 + df.mvs)
 		local heightInner1 : CAP - 2 * heightGap
 		local heightInner2 : CAP - 4 * heightGap
-		local smInner1  : clamp (df.mvs * 1.5) (heightInner1 / 2 - TINY) (ArchDepth * heightInner1 / CAP)
-		local adaInner1 : [ArchDepthAOf smInner1 : arcXR1 - arcXL1 + df.leftSB * 2] * df.adws
-		local adbInner1 : [ArchDepthBOf smInner1 : arcXR1 - arcXL1 + df.leftSB * 2] * df.adws
-		local smInner2  : clamp (df.mvs * 1.5) (heightInner2 / 2 - TINY) (ArchDepth * heightInner2 / CAP)
-		local adaInner2 : [ArchDepthAOf smInner2 : arcXR2 - arcXL2 + df.leftSB * 2] * df.adws
-		local adbInner2 : [ArchDepthBOf smInner2 : arcXR2 - arcXL2 + df.leftSB * 2] * df.adws
+		local smInner1  : clamp (df.mvs * 1.5) (heightInner1 / 2 - TINY) (ArchDepth * (heightInner1 / CAP))
+		local adaInner1 : [ArchDepthAOf smInner1 : (arcXR1 - arcXL1) + df.leftSB * 2] * df.adws
+		local adbInner1 : [ArchDepthBOf smInner1 : (arcXR1 - arcXL1) + df.leftSB * 2] * df.adws
+		local smInner2  : clamp (df.mvs * 1.5) (heightInner2 / 2 - TINY) (ArchDepth * (heightInner2 / CAP))
+		local adaInner2 : [ArchDepthAOf smInner2 : (arcXR2 - arcXL2) + df.leftSB * 2] * df.adws
+		local adbInner2 : [ArchDepthBOf smInner2 : (arcXR2 - arcXL2) + df.leftSB * 2] * df.adws
 		include : OShapeFlatTB CAP 0 df.leftSB df.rightSB df.mvs ada adb gap
 		include : OShapeFlatTB (CAP - heightGap) (0 + heightGap) arcXL1 arcXR1 df.mvs adaInner1 adbInner1 gapInner1
 		include : OShapeFlatTB (CAP - 2 * heightGap) (0 + 2 * heightGap) arcXL2 arcXR2 df.mvs adaInner2 adbInner2 gapInner2
 		include : VBar.m df.middle (df.mvs / 2) (CAP - df.mvs / 2) df.mvs
 
-	create-glyph 'oupperhalf' 0x1D16 : glyph-proc
+	create-glyph 'oTopHalf' 0x1D16 : glyph-proc
 		include : MarkSet.e
 		include : dispiro
 			widths.rhs
 			flat (SB + OX) (XH / 2) [heading Upward]
 			curl (SB + OX) (XH - [Math.min SmallArchDepthA : XH / 2 - TINY])
-			arch.rhs XH
+			Arch.rhs XH
 			flat (RightSB - OX) (XH - [Math.min SmallArchDepthB : XH / 2 - TINY])
 			curl (RightSB - OX) (XH / 2) [heading Downward]
 
-	create-glyph 'olowerhalf' 0x1D17 : glyph-proc
+	create-glyph 'oBottomHalf' 0x1D17 : glyph-proc
 		include : MarkSet.e
 		include : dispiro
 			widths.lhs
 			flat (SB + OX) (XH / 2) [heading Downward]
 			curl (SB + OX) [Math.min SmallArchDepthB : XH / 2 - TINY]
-			arch.lhs 0
+			Arch.lhs 0
 			flat (RightSB - OX) [Math.min SmallArchDepthA : XH / 2 - TINY]
 			curl (RightSB - OX) (XH / 2) [heading Upward]
 
@@ -272,8 +268,9 @@ glyph-block Letter-Latin-O : begin
 	CreateAccentedComposition 'oDieresis' 0xF6 'o' 'dieresisAbove'
 
 	create-glyph 'numeroRightHalf' : glyph-proc
-		include : OShape XH [Math.max (CAP * 0.1) (Stroke * 1.5)] SB RightSB Stroke ArchDepthA ArchDepthB
-		include : HBar.b SB RightSB 0
+		local obot : Math.max (CAP * 0.1) (OverlayStroke + HalfStroke)
+		include : OShape XH obot SB RightSB [AdviceStroke2 2 2 (XH - obot)] nothing nothing
+		include : HBar.b SB RightSB 0 OverlayStroke
 
 	CreateAccentedComposition 'oSbRsbUnderlineBelow' null 'o' 'sbRsbUnderlineBelow'
 
@@ -287,21 +284,82 @@ glyph-block Letter-Latin-O : begin
 		include : MarkSet.capital
 		include : ExtendAboveBaseAnchors (CAP + LongVJut - QuarterStroke)
 		include : ExtendBelowBaseAnchors (0   - LongVJut + QuarterStroke)
-		include : VBar.m Middle CAP (CAP + LongVJut - QuarterStroke) VJutStroke
-		include : VBar.m Middle 0   (0   - LongVJut + QuarterStroke) VJutStroke
+		include : VBar.m Middle CAP (CAP + LongVJut - QuarterStroke)   VJutStroke
+		include : VBar.m Middle     (0   - LongVJut + QuarterStroke) 0 VJutStroke
 
 	create-glyph 'oPolish' 0xA7C1 : glyph-proc
 		include [refer-glyph 'o'] AS_BASE
 		include : MarkSet.e
 		include : ExtendAboveBaseAnchors (XH + LongVJut - QuarterStroke)
 		include : ExtendBelowBaseAnchors (0  - LongVJut + QuarterStroke)
-		include : VBar.m Middle XH (XH + LongVJut - QuarterStroke) VJutStroke
-		include : VBar.m Middle 0  (0  - LongVJut + QuarterStroke) VJutStroke
+		include : VBar.m Middle XH (XH + LongVJut - QuarterStroke)   VJutStroke
+		include : VBar.m Middle    (0  - LongVJut + QuarterStroke) 0 VJutStroke
 
 	derive-composites 'oRetroflexHook' 0x1DF1B 'o' : RetroflexHook.l
-		x -- [mix [arch.adjust-x.bot Middle] SB 0.75]
+		x -- [mix [Arch.adjust-x.bot Middle] SB 0.75]
 		y -- 0
 		yAttach -- [mix O SmallArchDepthB : archv.yFromX 0.75]
+
+	define [OFlourishShape sign df top _ada _adb] : begin
+		local ada : [fallback _ada SmallArchDepthA] * 0.75 * df.adws
+		local adb : [fallback _adb SmallArchDepthB] * 0.75 * df.adws
+		local stroke : df.adviceThinnerStroke2 2 3 (XH - 0) 0.75
+		local fine   : df.adviceThinnerStroke2 3 3 (XH - 0) 0.75
+
+		local gap : 0.375 * (df.rightSB - df.leftSB) - [HSwToV : 0.25 * stroke] + stroke / 16
+		local subDf : DivFrame [Math.min ((df.width - gap) / Width) (0.75 * df.adws)] 2
+
+		local hd : FlatHookDepth df
+		local yBarBottom : top - [mix XH 0 DesignParameters.eBarPos] - fine / 2
+		return : piecewise
+			(sign >= 0) : union
+				intersection [MaskRight subDf.rightSB] : dispiro
+					widths.lhs stroke
+					flat (df.rightSB + [HSwToV : 0.25 * stroke]) (yBarBottom + fine - Hook) [heading Upward]
+					curl (df.rightSB + [HSwToV : 0.25 * stroke]) (yBarBottom + fine - [Math.max Hook hd.y] + 0.25 * stroke) [heading Upward]
+					arcvh
+					flat [Math.max (df.rightSB - hd.x + [HSwToV : 0.5 * stroke]) subDf.rightSB] (yBarBottom + fine)
+					curl subDf.middle (yBarBottom + fine)
+				dispiro
+					widths.rhs fine
+					flat subDf.rightSB yBarBottom [heading Leftward]
+					curl [Arch.adjust-x.bot subDf.middle (sw -- subDf.mvs)] yBarBottom
+					g4   (subDf.leftSB + OX) [YSmoothMidL top yBarBottom ada adb]
+					Arch.rhs top (sw -- stroke) (swBefore -- fine)
+					flatside.rd subDf.rightSB 0 top ada adb
+					Arch.rhs 0 (sw -- fine) (swBefore -- stroke)
+					flat (subDf.leftSB + OX) (0 + [ArchDepthBClamped top 0 ada adb])
+					curl (subDf.leftSB + OX) [YSmoothMidL top yBarBottom ada adb] [heading Upward]
+			true : let [shift : df.width - subDf.width] : union
+				intersection [MaskLeft : subDf.leftSB + shift] : dispiro
+					widths.rhs stroke
+					flat (df.leftSB - [HSwToV : 0.25 * stroke]) (yBarBottom + fine - Hook) [heading Upward]
+					curl (df.leftSB - [HSwToV : 0.25 * stroke]) (yBarBottom + fine - [Math.max Hook hd.y] + 0.25 * stroke) [heading Upward]
+					arcvh
+					flat [Math.min (df.leftSB + hd.x - [HSwToV : 0.5 * stroke]) (subDf.leftSB + shift)] (yBarBottom + fine)
+					curl (subDf.middle + shift) (yBarBottom + fine)
+				with-transform [Translate shift 0] : dispiro
+					widths.lhs fine
+					flat subDf.leftSB yBarBottom [heading Rightward]
+					curl [Arch.adjust-x.bot subDf.middle (sw -- subDf.mvs)] yBarBottom
+					g4   (subDf.rightSB - OX) [YSmoothMidR top yBarBottom ada adb]
+					Arch.lhs top (sw -- stroke) (swBefore -- fine)
+					flatside.ld subDf.leftSB 0 top ada adb
+					Arch.lhs 0 (sw -- fine) (swBefore -- stroke)
+					flat (subDf.rightSB - OX) (0 + [ArchDepthAClamped top 0 ada adb])
+					curl (subDf.rightSB - OX) [YSmoothMidR top yBarBottom ada adb] [heading Upward]
+
+	create-glyph : glyph-proc
+		local df : include : DivFrame para.advanceScaleM 3
+		include : df.markSet.capital
+		create-forked-glyph 'OFlourish.upright' : OFlourishShape (+1) df CAP ArchDepthA ArchDepthB
+		create-forked-glyph 'OFlourish.italic'  : OFlourishShape (-1) df CAP ArchDepthA ArchDepthB
+
+	create-glyph : glyph-proc
+		local df : include : DivFrame para.advanceScaleM 3
+		include : df.markSet.e
+		create-forked-glyph 'oFlourish.upright' : OFlourishShape (+1) df XH nothing nothing
+		create-forked-glyph 'oFlourish.italic'  : OFlourishShape (-1) df XH nothing nothing
 
 	create-glyph 'mathbb/O' 0x1D546 : glyph-proc
 		include : MarkSet.capital
@@ -309,7 +367,7 @@ glyph-block Letter-Latin-O : begin
 		include : intersection
 			OShapeOutline.NoOvershoot CAP 0 SB RightSB BBS ArchDepthA ArchDepthB
 			union
-				VBar.l (SB + OX + BBD) 0 CAP BBS
+				VBar.l (SB      + OX + BBD) 0 CAP BBS
 				VBar.r (RightSB - OX - BBD) 0 CAP BBS
 
 	create-glyph 'mathbb/o' 0x1D560 : glyph-proc
@@ -318,5 +376,5 @@ glyph-block Letter-Latin-O : begin
 		include : intersection
 			OShapeOutline.NoOvershoot XH 0 SB RightSB BBS
 			union
-				VBar.l (SB + OX + BBD) 0 XH BBS
+				VBar.l (SB      + OX + BBD) 0 XH BBS
 				VBar.r (RightSB - OX - BBD) 0 XH BBS

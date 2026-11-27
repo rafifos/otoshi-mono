@@ -1,6 +1,6 @@
 $$include '../../meta/macros.ptl'
 
-import [mix linreg clamp fallback] from "@iosevka/util"
+import [mix linreg clamp fallback boole] from "@iosevka/util"
 import [Dotless MathSansSerif] from "@iosevka/glyph/relation"
 
 glyph-module
@@ -8,143 +8,169 @@ glyph-module
 glyph-block Letter-Latin-Lower-I : begin
 	glyph-block-import CommonShapes
 	glyph-block-import Common-Derivatives
-	glyph-block-import Mark-Adjustment : LeaningAnchor ExtendBelowBaseAnchors
+	glyph-block-import Mark-Adjustment : LeaningAnchor
 	glyph-block-import Letter-Shared : CreateAccentedComposition CreateMultiAccentedComposition
 	glyph-block-import Letter-Shared : CreateCommaCaronComposition CreateTurnedLetter
-	glyph-block-import Letter-Shared-Shapes : FlatHookDepth DiagTail
-	glyph-block-import Letter-Shared-Shapes : CurlyTail BeltOverlay PalatalHook
-	glyph-block-import Letter-Shared-Shapes : RetroflexHook LetterBarOverlay RightwardTailedBar
+	glyph-block-import Letter-Shared-Shapes : RightwardTailedBar CurlyTail FlatHookDepth DiagTail
+	glyph-block-import Letter-Shared-Shapes : VerticalHook PalatalHook RetroflexHook HalfRingDescender
+	glyph-block-import Letter-Shared-Shapes : BeltOverlay LetterBarOverlay
 
 	###########################################################################################
 	# Implementations
 
 	define [TailedDotlessIShift df] : (1 - df.adws) * 0.2
 
-	define XMiddle : namespace
-		define [FlatTailedImpl df addTopSerif] : df.middle - [if addTopSerif 0 : IBalance2 df]
-		define [TailedImpl df addTopSerif] : begin
-			return : mix df.leftSB df.rightSB ([StrokeWidthBlend 0.42 0.46] - [TailedDotlessIShift df])
-		export : define [Center df] : return df.middle
-		export : define [Hooky df] : df.middle + [IBalance2 df]
-		export : define [HookyBottom df] : df.middle - [IBalance2 df]
-		export : define [Serifed df] : df.middle + [IBalance df]
-		export : define [Tailed df] : TailedImpl df false
-		export : define [TailedSerifed df] : TailedImpl df true
-		export : define [FlatTailed df] : FlatTailedImpl df false
-		export : define [SerifedFlatTailed df] : FlatTailedImpl df true
-		export : define [PhoneticLeft df] : df.leftSB + [HSwToV Stroke]
+	define MODE-I  0 # `i`-like letters
+	define MODE-L  1 # `l`-like letters
 
-	define Marks : namespace
-		export : define [Serifless df yTop xMiddle] : glyph-proc
+	define [XMiddleT mode] : namespace
+		define [HookyImpl      df doST doSB] : df.middle + ([boole doST] - [boole doSB]) * [IBalance2 df]
+		define [FlatTailedImpl df doST]      : HookyImpl df (doST && mode !== MODE-L) true
+		define [TailedImpl     df doST]      : mix df.leftSB df.rightSB ([StrokeWidthBlend 0.42 0.46] - [TailedDotlessIShift df])
+		export : define [Center            df] : df.middle + 0
+		export : define [Serifed           df] : df.middle + [IBalance df]
+		export : define [Hooky             df] : HookyImpl      df true  false
+		export : define [HookyBottom       df] : HookyImpl      df false true
+		export : define [ZShaped           df] : HookyImpl      df true  true
+		export : define [Tailed            df] : TailedImpl     df false
+		export : define [TailedSerifed     df] : TailedImpl     df true
+		export : define [FlatTailed        df] : FlatTailedImpl df false
+		export : define [SerifedFlatTailed df] : FlatTailedImpl df true
+		export : define [PhoneticLeft      df] : df.leftSB + [HSwToV HalfStroke]
+
+	define ILMarks : namespace
+		export : define [Serifless df top bot xMiddle _stroke] : glyph-proc
 			include : LeaningAnchor.Above.At xMiddle
 			include : LeaningAnchor.Below.At xMiddle
-			set-base-anchor 'overlay' xMiddle (yTop * OverlayPos)
-			set-base-anchor 'topRight' (xMiddle + df.rightSB - df.middle) yTop
+			set-base-anchor 'overlay' xMiddle [mix bot top OverlayPos]
+			set-base-anchor 'topRight' (xMiddle + (df.rightSB - df.leftSB) / 2) top
+			set-base-anchor 'hooktopAttach' xMiddle top
 
-		export : define [Serifed df yTop xMiddle] : glyph-proc
-			include : Serifless df yTop xMiddle
+		export : define [Serifed df top bot xMiddle _stroke] : glyph-proc
+			include : Serifless df top bot xMiddle _stroke
 			include : LeaningAnchor.Above.At [mix df.middle xMiddle 0.75]
 
-	define Body : namespace
-		export : define [Serifless df top xMiddle] : glyph-proc
-			include : VBar.m xMiddle 0 top df.mvs
+	define ILBody : namespace
+		export : define [Serifless df top bot xMiddle _stroke] : glyph-proc
+			local stroke : fallback _stroke Stroke
+			include : VBar.m xMiddle bot top stroke
+			set-base-anchor 'trailing' (xMiddle + [HSwToV : 0.5 * stroke]) bot
 
-		export : define [HookyBottom df top xMiddle] : glyph-proc
-			include : VBar.m xMiddle 0 top df.mvs
-			include : tagged 'serifRB' : HSerif.rb xMiddle 0 (LongJut * df.adws) Stroke df.mvs
-			set-base-anchor 'trailing' (xMiddle + LongJut * df.adws) 0
+		export : define [HookyBottom df top bot xMiddle _stroke] : glyph-proc
+			local stroke : fallback _stroke Stroke
+			include : VBar.m xMiddle bot top stroke
+			local jut : Math.max Jut : mix [HSwToV : 0.5 * stroke] LongJut df.adws
+			include : tagged 'serifRB' : HSerif.rb xMiddle bot jut Stroke stroke
+			set-base-anchor 'trailing'          (xMiddle + jut) bot
+			set-base-anchor 'palatalHookAttach' (xMiddle + jut) bot
 
-		export : define [Serifed df top xMiddle] : glyph-proc
-			include : VBar.m xMiddle 0 top df.mvs
-			include : tagged 'serifB'
-				HSerif.mb df.middle 0 (LongJut * df.adws)
-			set-base-anchor 'trailing' (df.middle + LongJut * df.adws) 0
+		export : define [Serifed df top bot xMiddle _stroke] : glyph-proc
+			local stroke : fallback _stroke Stroke
+			include : VBar.m xMiddle bot top stroke
+			local jut : Math.max MidJutCenter : mix [HSwToV : 0.5 * stroke] LongJut df.adws
+			include : tagged 'serifMB' : HSerif.mb df.middle bot jut
+			set-base-anchor 'trailing'          (df.middle + jut) bot
+			set-base-anchor 'palatalHookAttach' (df.middle + jut) bot
 
-		export : define [Tailed df top xMiddle] : glyph-proc
-			local fine : AdviceStroke 3
-			local shift : TailedDotlessIShift df
-			local left : xMiddle - [HSwToV : 0.5 * df.mvs]
-			local right : mix df.leftSB df.rightSB (1.1 - shift)
-			local rightTerm : Math.max right (left + [HSwToV : df.mvs + 1.1 * fine]) (left + [HSwToV df.mvs] + HookX)
+		export : define [Tailed df top bot xMiddle _stroke] : glyph-proc
+			local stroke : fallback _stroke Stroke
+			local fine : [AdviceStroke 3] * (stroke / Stroke)
+			local left : xMiddle - [HSwToV : 0.5 * stroke]
+			local right : mix df.leftSB df.rightSB (1.1 - [TailedDotlessIShift df])
+			local rightTerm : Math.max right (left + [HSwToV stroke] + [Math.max HookX : HSwToV : 1.1 * fine])
 			local middle : mix left right (0.55 * df.adws)
-			local hookDepth : Math.max (df.mvs * 0.9) (Hook * [StrokeWidthBlend 0.85 1] * df.adws)
+			local hookDepth : Math.max (stroke * 0.9) (Hook * [StrokeWidthBlend 0.85 1] * df.adws)
 			include : dispiro
-				widths.lhs df.mvs
+				widths.lhs stroke
 				flat left top [heading Downward]
-				curl left (SmallArchDepthB * 0.8)
-				hookend 0 (sw -- df.mvs) (swTerminal -- fine) (isTail -- true)
-				g4   rightTerm hookDepth [widths.lhs fine]
+				curl left (bot + SmallArchDepthB * 0.8)
+				HookEnd bot (sw -- stroke) (swTerminal -- fine) (isTail -- true)
+				g4   rightTerm (bot + hookDepth) [widths.lhs fine]
 
-			local xDot : xMiddle + [StrokeWidthBlend 0.25 0] * TanSlope * df.width
-			set-base-anchor 'trailing' [mix left rightTerm 0.5] 0
-			set-base-anchor 'palatalHookMask' [mix left rightTerm 0.5] (HalfStroke + O)
+			set-base-anchor 'trailing'          [mix left rightTerm 0.5] bot
+			set-base-anchor 'palatalHookAttach' [mix left rightTerm 0.5] bot
+			set-base-anchor 'palatalHookMask'   [mix left rightTerm 0.5] (bot + O + HalfStroke)
 
-		export : define [FlatTailed df top xMiddle] : glyph-proc
+		export : define [FlatTailed df top bot xMiddle _stroke] : glyph-proc
+			local stroke : fallback _stroke Stroke
 			local tailLength : LongJut * 1.05 * [mix 1 df.adws 0.75]
 			local hd : FlatHookDepth df
 
-			define xFinal : xMiddle + [Math.max tailLength : hd.x - [HSwToV : 0.5 * df.mvs] + 1] + 0.5 * df.mvs * TanSlope
+			define xFinal : xMiddle + [Math.max tailLength : hd.x - [HSwToV : 0.5 * stroke] + 1] + 0.5 * stroke * TanSlope
 			include : dispiro
-				widths.center df.mvs
+				widths.center stroke
 				flat xMiddle top [heading Downward]
-				curl xMiddle hd.y
+				curl xMiddle (bot + hd.y)
 				arcvh.superness DesignParameters.tightHookSuperness
-				flat (xMiddle + hd.x - [HSwToV : 0.5 * df.mvs]) (0.5 * df.mvs)
-				curl xFinal (0.5 * df.mvs)
+				flat (xMiddle + hd.x - [HSwToV : 0.5 * stroke]) (bot + 0.5 * stroke)
+				curl xFinal (bot + 0.5 * stroke)
 
-			set-base-anchor 'trailing' xFinal 0
+			set-base-anchor 'trailing'          xFinal bot
+			set-base-anchor 'palatalHookAttach' xFinal bot
 
-		export : define [SemiTailed df top xMiddle] : glyph-proc
+		export : define [SemiTailed df top bot xMiddle _stroke] : glyph-proc
+			local stroke : fallback _stroke Stroke
 			local tailLength : LongJut * 1.05 * [mix 1 df.adws 0.75]
-			local hookScaleX  : mix 1 df.adws 0.5
+			local hookScaleX  : mix 1 df.adws 0.50
 			local hookScaleY  : mix 1 df.adws 1.25
-			local x0 : mix (0.5 * df.mvs) (0.5 * df.mvs + (Hook - df.mvs + 1) * 0.85 * df.adws + [IBalance2 df]) hookScaleX
-			local x1 : mix (0.5 * df.mvs) ([Math.max tailLength : Hook - 0.5 * df.mvs + 1] + [IBalance2 df]) hookScaleX
+			local x0 : mix (0.5 * stroke) (0.5 * stroke + (Hook - stroke + 1) * 0.85 * df.adws + [IBalance2 df]) hookScaleX
+			local x1 : mix (0.5 * stroke) ([Math.max tailLength : Hook - 0.5 * stroke + 1] + [IBalance2 df]) hookScaleX
 			include : dispiro
-				widths.center df.mvs
+				widths.center stroke
 				flat xMiddle top [heading Downward]
-				curl xMiddle [Math.max (df.mvs * 1.1) : mix df.mvs Hook hookScaleY]
+				curl xMiddle (bot + [Math.max (stroke * 1.1) : mix stroke Hook hookScaleY])
 				arcvh 16
-				g2.right.mid (xMiddle + x0) (0.5 * df.mvs + O) [heading Rightward]
-				g4 (xMiddle + x1) (0.5 * df.mvs + (1 - 2 * hookScaleY) * O) [heading Rightward]
+				g2.right.mid (xMiddle + x0) (bot + O + 0.5 * stroke) [heading Rightward]
+				g4 (xMiddle + x1) (bot + O * (1 - 2 * hookScaleY) + 0.5 * stroke) [heading Rightward]
 
-			set-base-anchor 'trailing' (xMiddle + x0) 0
-			set-base-anchor 'palatalHookMask' (xMiddle + x0) (HalfStroke + O)
+			set-base-anchor 'trailing'          (xMiddle + x0) bot
+			set-base-anchor 'palatalHookAttach' (xMiddle + x0) bot
+			set-base-anchor 'palatalHookMask'   (xMiddle + x0) (bot + O + HalfStroke)
 
-		export : define [ShortTailed df top xMiddle] : glyph-proc
-			include : RightwardTailedBar (xMiddle + [HSwToV HalfStroke]) 0 top
+		export : define [ShortTailed df top bot xMiddle _stroke] : glyph-proc
+			local stroke : fallback _stroke Stroke
+			include : RightwardTailedBar (xMiddle + [HSwToV : 0.5 * stroke]) bot top stroke
 
-		export : define [DiagTailed df top xMiddle] : glyph-proc
-			set-base-anchor 'trailing' (xMiddle + [HSwToV : 0.75 * df.mvs]) 0
-			set-base-anchor 'palatalHookMask' currentGlyph.baseAnchors.trailing.x (HalfStroke + O)
-
-			local depth : [DiagTail.StdDepth df df.mvs] * (df.rightSB - xMiddle) / (df.rightSB - [XMiddle.FlatTailed df])
-
+		export : define [DiagTailed df top bot xMiddle _stroke] : glyph-proc
+			local stroke : fallback _stroke Stroke
+			local depth : [DiagTail.StdDepth df stroke] - (df.middle - xMiddle) - 0.5 * stroke
 			include : dispiro
-				widths.center df.mvs
+				widths.center stroke
 				flat xMiddle top [heading Downward]
-				DiagTail.R xMiddle 0 depth df.mvs
+				DiagTail.R xMiddle bot depth stroke
 
-		export : define [PhoneticLeft df top xMiddle] : glyph-proc
+			set-base-anchor 'trailing'          (xMiddle + [HSwToV : 0.75 * stroke]) bot
+			set-base-anchor 'palatalHookAttach' (xMiddle + [HSwToV : 0.75 * stroke]) bot
+			set-base-anchor 'palatalHookMask'   (xMiddle + [HSwToV : 0.75 * stroke]) (bot + O + HalfStroke)
+
+		export : define [PhoneticLeft df top bot xMiddle _stroke] : glyph-proc
+			local stroke : fallback _stroke Stroke
+			local tailLength : LongJut * 1.05 * df.adws
 			include : dispiro
-				widths.center df.mvs
+				widths.center stroke
 				flat xMiddle top [heading Downward]
-				curl xMiddle Hook
+				curl xMiddle (bot + Hook)
 				arcvh
-				flat (xMiddle + Hook - 0.5 * df.mvs) (0.5 * df.mvs)
-				curl [Math.max df.rightSB : xMiddle + [Math.max HookX : LongJut * 1.05 * df.adws]] (0.5 * df.mvs) [heading Rightward]
+				flat (xMiddle + Hook - 0.5 * stroke) (bot + 0.5 * stroke)
+				curl [Math.max df.rightSB : xMiddle + [Math.max tailLength HookX]] (bot + 0.5 * stroke) [heading Rightward]
 
-	define Serifs : namespace
-		export : define [Hooky        df top xMiddle] : HSerif.lt xMiddle top (LongJut * df.adws)                                         Stroke df.mvs
-		export : define [HookyShort   df top xMiddle] : HSerif.lt xMiddle top [mix Jut (LongJut * df.adws) 0.5]                           Stroke df.mvs
-		export : define [Serifed      df top xMiddle] : HSerif.lt xMiddle top ((LongJut * df.adws) - (xMiddle - df.middle))               Stroke df.mvs
-		export : define [SerifedShort df top xMiddle] : HSerif.lt xMiddle top [mix Jut ((LongJut * df.adws) - (xMiddle - df.middle)) 0.5] Stroke df.mvs
+	define ILJut : namespace
+		export : define [None         df top bot xMiddle _stroke] : HSwToV : 0.5 * [fallback _stroke Stroke]
+		export : define [Hooky        df top bot xMiddle _stroke] : Math.max Jut  [mix [None df top bot xMiddle _stroke] LongJut df.adws]
+		export : define [Serifed      df top bot xMiddle _stroke] : Math.max Jut ([mix [None df top bot xMiddle _stroke] LongJut df.adws] - (xMiddle - df.middle))
+		export : define [HookyShort   df top bot xMiddle _stroke] : mix Jut [Hooky   df top bot xMiddle _stroke] 0.5
+		export : define [SerifedShort df top bot xMiddle _stroke] : mix Jut [Serifed df top bot xMiddle _stroke] 0.5
 
-	define [calcPhoneticHookPos g] : begin
-		local attach : if g.baseAnchors.trailing
-			g.gizmo.unapply g.baseAnchors.trailing
-			g.gizmo.unapply g.baseAnchors.overlay
-		local posX : if g.baseAnchors.trailing
+	define ILSerifs : namespace
+		export : define [None         df top bot xMiddle _stroke] : no-shape
+		export : define [Hooky        df top bot xMiddle _stroke] : tagged 'serifLT' : HSerif.lt xMiddle top [ILJut.Hooky        df top bot xMiddle _stroke] Stroke _stroke
+		export : define [Serifed      df top bot xMiddle _stroke] : tagged 'serifLT' : HSerif.lt xMiddle top [ILJut.Serifed      df top bot xMiddle _stroke] Stroke _stroke
+		export : define [HookyShort   df top bot xMiddle _stroke] : tagged 'serifLT' : HSerif.lt xMiddle top [ILJut.HookyShort   df top bot xMiddle _stroke] Stroke _stroke
+		export : define [SerifedShort df top bot xMiddle _stroke] : tagged 'serifLT' : HSerif.lt xMiddle top [ILJut.SerifedShort df top bot xMiddle _stroke] Stroke _stroke
+
+	define [CalcPhoneticHookPos g] : begin
+		local attach : g.gizmo.unapply (g.baseAnchors.palatalHookAttach || g.baseAnchors.overlay)
+		local posX : if g.baseAnchors.palatalHookAttach
 			attach.x + [HSwToV : 0.5 * VJutStroke]
 			attach.x + [HSwToV HalfStroke] + [PalatalHook.adviceGap Stroke]
 		local maskY : if g.baseAnchors.palatalHookMask
@@ -153,145 +179,199 @@ glyph-block Letter-Latin-Lower-I : begin
 
 		return { attach posX maskY }
 
-	define SmallILConfig : object
+	define [SmallILConfig mode] : object
 		# Normal
-		'serifless'             { Body.Serifless     null                 Marks.Serifless  XMiddle.Center             para.advanceScaleII  0      }
-		'hooky'                 { Body.Serifless     Serifs.Hooky         Marks.Serifed    XMiddle.Hooky              para.advanceScaleI   0      }
-		'hookyBottom'           { Body.HookyBottom   null                 Marks.Serifless  XMiddle.HookyBottom        para.advanceScaleI   Stroke }
-		'zshaped'               { Body.HookyBottom   Serifs.Hooky         Marks.Serifed    XMiddle.Center             para.advanceScaleI   Stroke }
-		'zshapedAsymmetric'     { Body.HookyBottom   Serifs.HookyShort    Marks.Serifed    XMiddle.Center             para.advanceScaleI   Stroke }
-		'serifed'               { Body.Serifed       Serifs.Serifed       Marks.Serifed    XMiddle.Serifed            para.advanceScaleI   Stroke }
-		'serifedAsymmetric'     { Body.Serifed       Serifs.SerifedShort  Marks.Serifed    XMiddle.Serifed            para.advanceScaleI   Stroke }
-		'tailed'                { Body.Tailed        null                 Marks.Serifless  XMiddle.Tailed             para.advanceScaleI   Stroke }
-		'tailedSerifed'         { Body.Tailed        Serifs.Hooky         Marks.Serifed    XMiddle.TailedSerifed      para.advanceScaleI   Stroke }
-		'flatTailed'            { Body.FlatTailed    null                 Marks.Serifless  XMiddle.FlatTailed         para.advanceScaleI   Stroke }
-		'serifedFlatTailed'     { Body.FlatTailed    Serifs.Hooky         Marks.Serifed    XMiddle.SerifedFlatTailed  para.advanceScaleI   Stroke }
-		'diagonalTailed'        { Body.DiagTailed    null                 Marks.Serifless  XMiddle.FlatTailed         para.advanceScaleI   Stroke }
-		'serifedDiagonalTailed' { Body.DiagTailed    Serifs.Hooky         Marks.Serifed    XMiddle.SerifedFlatTailed  para.advanceScaleI   Stroke }
-		'semiTailed'            { Body.SemiTailed    null                 Marks.Serifless  XMiddle.FlatTailed         para.advanceScaleI   Stroke }
-		'serifedSemiTailed'     { Body.SemiTailed    Serifs.Hooky         Marks.Serifed    XMiddle.SerifedFlatTailed  para.advanceScaleI   Stroke }
+		'serifless'             { ILBody.Serifless     ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Center             para.advanceScaleII  0      }
+		'hooky'                 { ILBody.Serifless     ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].Hooky              para.advanceScaleI   0      }
+		'hookyBottom'           { ILBody.HookyBottom   ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].HookyBottom        para.advanceScaleI   Stroke }
+		'zshaped'               { ILBody.HookyBottom   ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].ZShaped            para.advanceScaleI   Stroke }
+		'zshapedAsymmetric'     { ILBody.HookyBottom   ILSerifs.HookyShort    ILMarks.Serifed    [XMiddleT mode].ZShaped            para.advanceScaleI   Stroke }
+		'serifed'               { ILBody.Serifed       ILSerifs.Serifed       ILMarks.Serifed    [XMiddleT mode].Serifed            para.advanceScaleI   Stroke }
+		'serifedAsymmetric'     { ILBody.Serifed       ILSerifs.SerifedShort  ILMarks.Serifed    [XMiddleT mode].Serifed            para.advanceScaleI   Stroke }
+		'tailed'                { ILBody.Tailed        ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Tailed             para.advanceScaleI   Stroke }
+		'tailedSerifed'         { ILBody.Tailed        ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].TailedSerifed      para.advanceScaleI   Stroke }
+		'diagonalTailed'        { ILBody.DiagTailed    ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Tailed             para.advanceScaleI   Stroke }
+		'serifedDiagonalTailed' { ILBody.DiagTailed    ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].TailedSerifed      para.advanceScaleI   Stroke }
+		'flatTailed'            { ILBody.FlatTailed    ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].FlatTailed         para.advanceScaleI   Stroke }
+		'serifedFlatTailed'     { ILBody.FlatTailed    ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].SerifedFlatTailed  para.advanceScaleI   Stroke }
+		'semiTailed'            { ILBody.SemiTailed    ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].FlatTailed         para.advanceScaleI   Stroke }
+		'serifedSemiTailed'     { ILBody.SemiTailed    ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].SerifedFlatTailed  para.advanceScaleI   Stroke }
 		# Decompressed
-		'hookyDec'              { Body.Serifless     Serifs.Hooky         Marks.Serifed    XMiddle.Hooky              para.advanceScaleI   0      }
-		'seriflessDec'          { Body.Serifless     null                 Marks.Serifless  XMiddle.Center             para.advanceScaleI   0      }
-		'tailedDec'             { Body.Tailed        null                 Marks.Serifless  XMiddle.Tailed             para.advanceScaleI   Stroke }
-		'flatTailedDec'         { Body.FlatTailed    null                 Marks.Serifless  XMiddle.FlatTailed         para.advanceScaleI   Stroke }
-		'diagonalTailedDec'     { Body.DiagTailed    null                 Marks.Serifless  XMiddle.FlatTailed         para.advanceScaleI   Stroke }
-		'semiTailedDec'         { Body.SemiTailed    null                 Marks.Serifless  XMiddle.FlatTailed         para.advanceScaleI   Stroke }
-		'hookyBottomDec'        { Body.HookyBottom   null                 Marks.Serifless  XMiddle.HookyBottom        para.advanceScaleI   Stroke }
+		'seriflessDec'          { ILBody.Serifless     ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Center             para.advanceScaleI   0      }
+		'hookyDec'              { ILBody.Serifless     ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].Hooky              para.advanceScaleI   0      }
+		'tailedDec'             { ILBody.Tailed        ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Tailed             para.advanceScaleI   Stroke }
+		'diagonalTailedDec'     { ILBody.DiagTailed    ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Tailed             para.advanceScaleI   Stroke }
+		'flatTailedDec'         { ILBody.FlatTailed    ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].FlatTailed         para.advanceScaleI   Stroke }
+		'semiTailedDec'         { ILBody.SemiTailed    ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].FlatTailed         para.advanceScaleI   Stroke }
+		'hookyBottomDec'        { ILBody.HookyBottom   ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].HookyBottom        para.advanceScaleI   Stroke }
 		# R Tail
-		'hookyRTail'            { Body.Serifless     Serifs.Hooky         Marks.Serifed    XMiddle.Center             para.advanceScaleI   0      }
-		'seriflessRTail'        { Body.Serifless     null                 Marks.Serifless  XMiddle.HookyBottom        para.advanceScaleI   0      }
+		'seriflessRTail'        { ILBody.Serifless     ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].HookyBottom        para.advanceScaleI   0      }
+		'hookyRTail'            { ILBody.Serifless     ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].Center             para.advanceScaleI   0      }
 		# R Tail + Decompress
-		'hookyRTailDec'         { Body.Serifless     Serifs.Hooky         Marks.Serifed    XMiddle.Center             para.advanceScaleI   0      }
-		'seriflessRTailDec'     { Body.Serifless     null                 Marks.Serifless  XMiddle.HookyBottom        para.advanceScaleI   0      }
+		'seriflessRTailDec'     { ILBody.Serifless     ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].HookyBottom        para.advanceScaleI   0      }
+		'hookyRTailDec'         { ILBody.Serifless     ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].Center             para.advanceScaleI   0      }
 		#
-		'hookyPL'               { Body.PhoneticLeft  Serifs.Hooky         Marks.Serifed    XMiddle.PhoneticLeft       1                 0      }
-		'seriflessPL'           { Body.PhoneticLeft  null                 Marks.Serifless  XMiddle.PhoneticLeft       1                 0      }
-		# Special variants for Tau (which is built using dotlessi)
-		'tau/tailless'          { Body.Serifless     null                 Marks.Serifless  XMiddle.Center             1                 0      }
-		'tau/tailed'            { Body.Tailed        null                 Marks.Serifless  XMiddle.Tailed             1                 Stroke }
-		'tau/flatTailed'        { Body.FlatTailed    null                 Marks.Serifless  XMiddle.FlatTailed         1                 Stroke }
-		'tau/diagonalTailed'    { Body.DiagTailed    null                 Marks.Serifless  XMiddle.FlatTailed         1                 Stroke }
-		'tau/semiTailed'        { Body.SemiTailed    null                 Marks.Serifless  XMiddle.FlatTailed         1                 Stroke }
-		'tau/shortTailed'       { Body.ShortTailed   null                 Marks.Serifless  XMiddle.Center             1                 Stroke }
+		'seriflessPL'           { ILBody.PhoneticLeft  ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].PhoneticLeft       1                    0      }
+		'hookyPL'               { ILBody.PhoneticLeft  ILSerifs.Hooky         ILMarks.Serifed    [XMiddleT mode].PhoneticLeft       1                    0      }
+		# Special variants for Tau, which is built using `dotlessi`
+		'tau/tailless'          { ILBody.Serifless     ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Center             1                    0      }
+		'tau/tailed'            { ILBody.Tailed        ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Tailed             1                    Stroke }
+		'tau/diagonalTailed'    { ILBody.DiagTailed    ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Tailed             1                    Stroke }
+		'tau/flatTailed'        { ILBody.FlatTailed    ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].FlatTailed         1                    Stroke }
+		'tau/semiTailed'        { ILBody.SemiTailed    ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].FlatTailed         1                    Stroke }
+		'tau/shortTailed'       { ILBody.ShortTailed   ILSerifs.None          ILMarks.Serifless  [XMiddleT mode].Center             1                    Stroke }
 
-	do : foreach { suffix { Body Serif Marks xMiddleTMono adws y0R } } [Object.entries SmallILConfig] : begin
-		define xMiddleT : if para.isQuasiProportional XMiddle.Center xMiddleTMono
+	# `i`-like letters
+	do : foreach { suffix { Body Serifs Marks xMiddleTMono adws y0R } } [Object.entries [SmallILConfig MODE-I]] : begin
+		define xMiddleTCenter [XMiddleT MODE-I].Center
+		define xMiddleT : if (para.isQuasiProportional && Body !== ILBody.PhoneticLeft) xMiddleTCenter xMiddleTMono
 
 		create-glyph "dotlessi.\(suffix)" : glyph-proc
 			local df : include : DivFrame adws
 			include : df.markSet.e
 			local xMiddle : xMiddleT df
-			include : Body df XH xMiddle
-			include : Marks df XH xMiddle
-			if Serif : include : tagged 'serifLT' : Serif df XH xMiddle
+			include : Body   df XH 0 xMiddle
+			include : Marks  df XH 0 xMiddle
+			include : Serifs df XH 0 xMiddle
 
-		create-glyph "latn/Iota.\(suffix)" : glyph-proc
+		create-glyph "dotlessiCap.\(suffix)" : glyph-proc
 			local df : include : DivFrame adws
 			include : df.markSet.capital
 			local xMiddle : xMiddleT df
-			include : Body df CAP xMiddle
-			include : Marks df CAP xMiddle
-			if Serif : include : tagged 'serifLT' : Serif df CAP xMiddle
+			include : Body   df CAP 0 xMiddle
+			include : Marks  df CAP 0 xMiddle
+			include : Serifs df CAP 0 xMiddle
+
+		create-glyph "dotlessiRetroflexHook.\(suffix)" : glyph-proc
+			include [refer-glyph "dotlessi.\(suffix)"] AS_BASE ALSO_METRICS
+			local { attach posX maskY } : CalcPhoneticHookPos currentGlyph
+			include : RetroflexHook.r
+				x         -- posX
+				y         -- 0
+				xLink     -- attach.x
+				yOverflow -- Stroke
+				maskOut   -- [MaskAbove maskY]
+
+		if (Body !== ILBody.Serifed) : create-glyph "dotlessaiDiphthong.upright.\(suffix)" : glyph-proc
+			local df : DivFrame adws
+			include [refer-glyph "dotlessi.\(suffix)"] AS_BASE ALSO_METRICS
+			include : HalfRingDescender ([xMiddleT df] - [HSwToV HalfStroke]) 0
+
+		create-glyph "dotlessaiDiphthong.italic.\(suffix)" : glyph-proc
+			local df : DivFrame adws
+			include [refer-glyph "dotlessi.\(suffix)"] AS_BASE ALSO_METRICS
+			include : RetroflexHook.mExt [xMiddleT df] 0
+
+		create-glyph "dotlessiStretched.\(suffix)" : glyph-proc
+			local df : include : DivFrame adws
+			include : df.markSet.p
+			local xMiddle : xMiddleT df
+			include : Body   df XH Descender xMiddle
+			include : Marks  df XH Descender xMiddle
+			include : Serifs df XH Descender xMiddle
+
+		create-glyph "cyrl/palochka.\(suffix)" : glyph-proc
+			local df : include : DivFrame adws
+			include : df.markSet.b
+			local xMiddle : xMiddleT df
+			include : Body   df Ascender 0 xMiddle
+			include : Marks  df Ascender 0 xMiddle
+			include : Serifs df Ascender 0 xMiddle
+
+		create-glyph "cyrl/Twe/middle.\(suffix)" : glyph-proc
+			local df : include : DivFrame adws
+			local xMiddle : xMiddleTCenter df
+			include : Body  df CAP 0 xMiddle
+			include : Marks df CAP 0 xMiddle
+			currentGlyph.deleteBaseAnchor 'trailing'
+			set-mark-anchor 'cvDecompose' xMiddle CAP
+
+		create-glyph "cyrl/twe/middle.\(suffix)" : glyph-proc
+			local df : include : DivFrame adws
+			local xMiddle : xMiddleTCenter df
+			include : Body  df XH 0 xMiddle
+			include : Marks df XH 0 xMiddle
+			currentGlyph.deleteBaseAnchor 'trailing'
+			set-mark-anchor 'cvDecompose' xMiddle XH
+
+		create-glyph "grek/tau.\(suffix)" : glyph-proc
+			local df : include : DivFrame adws
+			include : df.markSet.e
+			local xMiddle : xMiddleTMono df
+			include : Body  df XH 0 xMiddle
+			include : Marks df XH 0 xMiddle
+			include : HBar.t df.leftSB df.rightSB XH
+			currentGlyph.deleteBaseAnchor 'trailing'
+
+
+	# `l`-like letters
+	do : foreach { suffix { Body Serifs Marks xMiddleTMono adws y0R } } [Object.entries [SmallILConfig MODE-L]] : begin
+		define xMiddleTCenter [XMiddleT MODE-L].Center
+		define xMiddleT : if (para.isQuasiProportional && Body !== ILBody.PhoneticLeft) xMiddleTCenter xMiddleTMono
 
 		create-glyph "l.\(suffix)" : glyph-proc
 			local df : include : DivFrame adws
 			include : df.markSet.b
 			local xMiddle : xMiddleT df
-			include : Body df Ascender xMiddle
-			include : Marks df Ascender xMiddle
-			if Serif : include : tagged 'serifLT' : Serif df Ascender xMiddle
+			include : Body   df Ascender 0 xMiddle
+			include : Marks  df Ascender 0 xMiddle
+			include : Serifs df Ascender 0 xMiddle
 
-		create-glyph "lDotBase.\(suffix)" : glyph-proc
+		create-glyph "lDot/base.\(suffix)" : glyph-proc
 			local df : include : DivFrame adws
 			include [refer-glyph "l.\(suffix)"] AS_BASE
-			include : Translate (-DotRadius / 2) 0
-			set-base-anchor 'cvDecompose' [Math.max (df.middle + HalfStroke + DotRadius) (df.rightSB - DotRadius)] [mix y0R Ascender 0.5]
+			include : Translate ((-0.5) * DotRadius) 0
+			set-base-anchor 'cvDecompose' [Math.max ([xMiddleTCenter df] + HalfStroke + DotRadius) (df.rightSB - DotRadius)] [mix y0R Ascender 0.5]
 
 		create-glyph "lRTail.\(suffix)" : glyph-proc
 			local df : DivFrame adws
 			include [refer-glyph "l.\(suffix)"] AS_BASE ALSO_METRICS
 			include : RetroflexHook.mExt [xMiddleT df] 0
 
-		create-glyph "llWelsh.\(suffix)" : glyph-proc
-			local subDf : DivFrame 0.625 1.5
+		if (Body !== ILBody.PhoneticLeft) : begin
+			define [xShift df] : [xMiddleTCenter df] - [xMiddleT df]
 
-			define [BodyShape] : union
-				Body subDf Ascender [xMiddleT subDf]
-				if Serif [tagged 'serifLT' : Serif subDf Ascender [xMiddleT subDf]] [no-shape]
+			create-glyph "l/phoneticRight.\(suffix)" : glyph-proc
+				local df : include : DivFrame adws
+				include : df.markSet.b
+				include : with-transform [Translate [xShift df] 0] [refer-glyph "l.\(suffix)"]
+				include : Marks df Ascender 0 [xMiddleTCenter df]
+
+			create-glyph "lRTail/phoneticRight.\(suffix)" : glyph-proc
+				local df : include : DivFrame adws
+				include : df.markSet.bp
+				include : with-transform [Translate [xShift df] 0] [refer-glyph "lRTail.\(suffix)"]
+				include : Marks df Ascender 0 [xMiddleTCenter df]
+
+		create-glyph "llWelsh.\(suffix)" : glyph-proc
+			local df : include : DivFrame 1 2
+			local subDf : DivFrame (2 / 3) (3 / 2)
+
+			define [BodyShape] : new-glyph : union
+				Body   subDf Ascender 0 [xMiddleT subDf] subDf.mvs
+				Serifs subDf Ascender 0 [xMiddleT subDf] subDf.mvs
 
 			include : BodyShape
-			include : with-transform [ApparentTranslate (Width - subDf.width) 0] [BodyShape]
-			include : HOverlayBar [mix SB 0 0.7] [mix RightSB Width 0.7] (0.625 * Ascender)
-			include : MarkSet.b
-
-		create-glyph "dotlessiRetroflexHook.\(suffix)" : glyph-proc
-			include [refer-glyph "dotlessi.\(suffix)"] AS_BASE ALSO_METRICS
-			local { attach posX maskY } : calcPhoneticHookPos currentGlyph
-			include : ExtendBelowBaseAnchors Descender
-			include : intersection [MaskBelow maskY] : RetroflexHook.r
-				x -- posX
-				y -- 0
-				xLink -- attach.x
-				yOverflow -- Stroke
+			include : with-transform [ApparentTranslate (df.width - subDf.width) 0] [BodyShape]
+			include : HOverlayBar [mix df.leftSB 0 0.7] [mix df.rightSB df.width 0.7] [mix 0 Ascender 0.625]
+			include : df.markSet.b
 
 		create-glyph "lPalatalHook.\(suffix)" : glyph-proc
 			include [refer-glyph "l.\(suffix)"] AS_BASE ALSO_METRICS
-			local { attach posX maskY } : calcPhoneticHookPos currentGlyph
+			local { attach posX maskY } : CalcPhoneticHookPos currentGlyph
 			include : PalatalHook.r
-				x -- posX
-				y -- 0
-				xLink -- attach.x
+				x         -- posX
+				y         -- 0
+				xLink     -- attach.x
 				yOverflow -- Stroke
-				maskOut -- [MaskAbove maskY]
+				maskOut   -- [MaskAbove maskY]
 
 		create-glyph "lHighBar.\(suffix)" : glyph-proc
 			local df : DivFrame adws
 			include [refer-glyph "l.\(suffix)"] AS_BASE ALSO_METRICS
-			include : LetterBarOverlay.m.in [xMiddleT df] XH (Ascender - [if Serif Stroke 0])
+			include : LetterBarOverlay.m.in [xMiddleT df] XH (Ascender - [if (Serifs !== ILSerifs.None) Stroke 0])
 
-		create-glyph "grek/tau.\(suffix)" : glyph-proc
-			local df : include : DivFrame adws
-			include : df.markSet.e
-			local xMiddle : xMiddleT df
-			include : Body df XH xMiddle
-			include : Marks df XH xMiddle
-			include : HBar.t df.leftSB df.rightSB XH
-			currentGlyph.deleteBaseAnchor 'trailing'
 
-		create-glyph "cyrl/Twe/middle.\(suffix)" : glyph-proc
-			local df : include : DivFrame adws
-			include : Body df CAP [XMiddle.Center df]
-			include : Marks df CAP [XMiddle.Center df]
-			currentGlyph.deleteBaseAnchor 'trailing'
-			set-mark-anchor 'cvDecompose' (df.width / 2) CAP
-
-		create-glyph "cyrl/twe/middle.\(suffix)" : glyph-proc
-			local df : include : DivFrame adws
-			include : Body df XH [XMiddle.Center df]
-			include : Marks df XH [XMiddle.Center df]
-			currentGlyph.deleteBaseAnchor 'trailing'
-			set-mark-anchor 'cvDecompose' (df.width / 2) XH
 
 	do "i glyphs"
 		select-variant 'dotlessi' 0x131
@@ -301,8 +381,15 @@ glyph-block Letter-Latin-Lower-I : begin
 
 		CreateAccentedComposition 'i' 'i' 'dotlessi' 'tittleAbove'
 		CreateAccentedComposition 'i/sansSerif' null 'dotlessi/sansSerif' 'tittleAbove'
-		CreateAccentedComposition 'i/compLigRight' null 'dotlessi/compLigRight' 'tittleAbove'
 		link-reduced-variant 'i/sansSerif' 'i' MathSansSerif
+		CreateAccentedComposition 'i/compLigRight' null 'dotlessi/compLigRight' 'tittleAbove'
+		CreateAccentedComposition 'iRetroflexHook' 0x1D96 'dotlessiRetroflexHook' 'tittleAbove'
+
+		select-variant 'dotlessaiDiphthong.upright' (follow -- 'dotlessiPigtail.upright')
+		select-variant 'dotlessaiDiphthong.italic'  (follow -- 'dotlessiRTail')
+
+		select-variant 'dotlessiStretched'
+		CreateAccentedComposition 'iStretched' 0x1DF71 'dotlessiStretched' 'tittleAbove'
 
 		CreateAccentedComposition 'i.TRK' null 'dotlessi' 'i.TRK/tittleAbove'
 
@@ -315,37 +402,81 @@ glyph-block Letter-Latin-Lower-I : begin
 		select-variant 'latn/iota' 0x269 (shapeFrom -- 'dotlessi')
 		alias 'cyrl/iota' 0xA647 'latn/iota'
 
-		select-variant 'latn/Iota' 0x196 (follow -- 'latn/iota')
+		select-variant 'latn/Iota' 0x196 (shapeFrom -- 'dotlessiCap') (follow -- 'latn/iota')
 		alias 'cyrl/Iota' 0xA646 'latn/Iota'
+
+		select-variant 'cyrl/palochka' 0x4CF (follow -- 'dotlessi')
 
 		select-variant 'cyrl/ghe.SRB/base' (shapeFrom -- 'dotlessi') (follow -- 'cyrl/ghe.SRB')
 		CreateAccentedComposition      'cyrl/ghe.SRB' null 'cyrl/ghe.SRB/base'   'cyrl/ghe.SRB/overlineAbove'
 		CreateMultiAccentedComposition 'cyrl/gje.SRB' null 'cyrl/ghe.SRB/base' { 'cyrl/ghe.SRB/overlineAbove' 'acuteAbove' }
 
-		CreateTurnedLetter 'turni' 0x1D09 'i' HalfAdvance (XH / 2)
-		CreateTurnedLetter 'grek/turniota' 0x2129 'latn/iota' HalfAdvance (XH / 2)
+		CreateTurnedLetter 'turni'         0x1D09 'i'         HalfAdvance (XH / 2)
+		CreateTurnedLetter 'grek/turniota' 0x2129 'grek/iota' HalfAdvance (XH / 2)
 
-		CreateAccentedComposition 'dotlessiBarOver' null 'dotlessi' 'barOver'
-		CreateAccentedComposition 'iBarOver' 0x268 'dotlessiBarOver' 'tittleAbove'
-		CreateAccentedComposition 'iRetroflexHook' 0x1D96 'dotlessiRetroflexHook' 'tittleAbove'
+		CreateAccentedComposition 'dotlessiBar' null 'dotlessi' 'barOver'
+		CreateAccentedComposition 'iBar' 0x268 'dotlessiBar' 'tittleAbove'
+		CreateAccentedComposition 'dotlessiBarRetroflexHook' null 'dotlessiRetroflexHook' 'barOver'
+		CreateAccentedComposition 'iBarRetroflexHook' 0x1DF1A 'dotlessiBarRetroflexHook' 'tittleAbove'
 
 		CreateAccentedComposition 'iAcute' 0xED 'dotlessi' 'acuteAbove'
+
+		create-glyph "dotlessiStretchedHookLeft.serifless" : glyph-proc
+			local df : include : DivFrame para.advanceScaleI
+			include : df.markSet.p
+			local xMiddle : [XMiddleT MODE-I].[if para.isQuasiProportional 'Center' 'Hooky'] df
+			local hd {.x ([ILJut.Hooky df XH Descender xMiddle] + SerifShiftS) .y (Hook - HalfStroke)}
+			include : VerticalHook.m xMiddle (XH - hd.y - HalfStroke) (-hd.x) (-hd.y)
+			include : ILBody.Serifless df (XH - hd.y - HalfStroke) Descender xMiddle
+			include : ILMarks.Serifed  df  XH                      Descender xMiddle
+
+		create-glyph "dotlessiStretchedHookLeft.hookyBottom" : glyph-proc
+			local df : include : DivFrame para.advanceScaleI
+			include : df.markSet.p
+			local xMiddle : [XMiddleT MODE-I].[if para.isQuasiProportional 'Center' 'ZShaped'] df
+			local hd {.x ([ILJut.Hooky df XH Descender xMiddle] + SerifShiftS) .y (Hook - HalfStroke)}
+			include : VerticalHook.m xMiddle (XH - hd.y - HalfStroke) (-hd.x) (-hd.y)
+			include : ILBody.HookyBottom df (XH - hd.y - HalfStroke) Descender xMiddle
+			include : ILMarks.Serifed    df  XH                      Descender xMiddle
+
+		create-glyph "dotlessiStretchedHookLeft.serifed" : glyph-proc
+			local df : include : DivFrame para.advanceScaleI
+			include : df.markSet.p
+			local xMiddle : [XMiddleT MODE-I].[if para.isQuasiProportional 'Center' 'Serifed'] df
+			local hd {.x ([ILJut.Serifed df XH Descender xMiddle] + SerifShiftS) .y (Hook - HalfStroke)}
+			include : VerticalHook.m xMiddle (XH - hd.y - HalfStroke) (-hd.x) (-hd.y)
+			include : ILBody.Serifed  df (XH - hd.y - HalfStroke) Descender xMiddle
+			include : ILMarks.Serifed df  XH                      Descender xMiddle
+
+		select-variant 'dotlessiStretchedHookLeft' 0x27F
+
+		create-glyph 'dotlessiStretchedHookLeftRTail' 0x285 : glyph-proc
+			local df : include : DivFrame para.advanceScaleI
+			include : df.markSet.p
+			local xMiddle : [XMiddleT MODE-I].Center df
+			local hd {.x ([ILJut.Hooky df XH 0 xMiddle] + SerifShiftS) .y (Hook - HalfStroke)}
+			include : VerticalHook.m xMiddle (XH - hd.y - HalfStroke) (-hd.x) (-hd.y)
+			include : ILBody.Serifless df (XH - hd.y - HalfStroke) 0         xMiddle
+			include : ILMarks.Serifed  df  XH                      Descender xMiddle
+			currentGlyph.deleteBaseAnchor 'trailing'
+			include : RetroflexHook.mExt xMiddle 0
 
 	do "l glyphs"
 		select-variant 'l' 'l'
 		link-reduced-variant 'l/sansSerif' 'l' MathSansSerif
 		select-variant 'l/reduced/decompress' (shapeFrom -- 'l')
-		select-variant 'lRTail/decompress' (follow -- 'l/reduced/rtailDec') (shapeFrom -- 'lRTail')
 
-		alias 'cyrl/palochka' 0x4CF 'l'
 		CreateTurnedLetter 'turnl' 0xA781 'l' HalfAdvance (XH / 2)
 		select-variant 'l/phoneticLeft' (shapeFrom -- 'l')
+		select-variant 'l/phoneticRight' (follow -- 'l')
 		select-variant 'l/compLigRight' (shapeFrom -- 'l')
-		select-variant 'lDotBase' (follow -- 'l')
-		select-variant 'lRTail' 0x26D (follow -- 'l/reduced/rtail')
+		select-variant 'lDot/base' (follow -- 'l')
+		select-variant 'lRTail' 0x26D
+		select-variant 'lRTail/reduced/decompress' (shapeFrom -- 'lRTail')
+		select-variant 'lRTail/phoneticRight' (follow -- 'lRTail')
 		select-variant 'llWelsh' 0x1EFB (follow -- 'l')
 		select-variant 'lPalatalHook' 0x1D85 (follow -- 'l')
-		select-variant 'lPalatalHook/decompress' (shapeFrom -- 'lPalatalHook') (follow -- 'l/reduced/decompress')
+		select-variant 'lPalatalHook/reduced/decompress' (shapeFrom -- 'lPalatalHook') (follow -- 'l/reduced/decompress')
 		select-variant 'lHighBar' 0xA749 (follow -- 'l')
 
 		derive-composites 'lTildeOver'    0x26B  'l/reduced/decompress' 'tildeOver'
@@ -353,68 +484,43 @@ glyph-block Letter-Latin-Lower-I : begin
 		derive-composites 'lDblTildeOver' 0xAB38 'l/reduced/decompress' 'dblTildeOver'
 		derive-composites 'lRingOver'     0xAB39 'l/reduced/decompress' 'ringOver'
 
-		create-glyph 'lBeltOverlay' : glyph-proc
+		create-glyph 'lBelt/overlay' : glyph-proc
 			set-mark-anchor 'overlay' 0 0
 			include : BeltOverlay.at 0 0
-		derive-composites 'lBelt'            0x26C   'l/reduced/decompress'    'lBeltOverlay'
-		derive-composites 'lBeltRTail'       0xA78E  'lRTail/decompress'       'lBeltOverlay'
-		derive-composites 'lBeltPalatalHook' 0x1DF13 'lPalatalHook/decompress' 'lBeltOverlay'
+		derive-composites 'lBelt'            0x26C   'l/reduced/decompress'            'lBelt/overlay'
+		derive-composites 'lBeltRTail'       0xA78E  'lRTail/reduced/decompress'       'lBelt/overlay'
+		derive-composites 'lBeltPalatalHook' 0x1DF13 'lPalatalHook/reduced/decompress' 'lBelt/overlay'
 
-		derive-composites 'lDot' 0x140 'lDotBase' 'LDotDot'
+		derive-composites 'lBelt/phoneticRight'      null 'l/phoneticRight'      'lBelt/overlay'
+		derive-composites 'lBeltRTail/phoneticRight' null 'lRTail/phoneticRight' 'lBelt/overlay'
 
-		CreateCommaCaronComposition 'lcaron' 0x13E 'l'
+		derive-composites 'lDot' 0x140 'lDot/base' 'LDot/dot'
+
+		CreateCommaCaronComposition 'lCaron' 0x13E 'l'
+		CreateAccentedComposition 'lWedge' null 'l' 'caronAbove'
+
 		derive-glyphs 'lSlash' 0x142 'l' : lambda [src gr] : glyph-proc
 			include [refer-glyph src] AS_BASE ALSO_METRICS
-			local anchor    currentGlyph.baseAnchors.overlay
-			local stretch : Math.sqrt : currentGlyph.advanceWidth / UPM * 2
+			local anchor currentGlyph.baseAnchors.overlay
+			local stretch : Math.sqrt : currentGlyph.advanceWidth / HalfUPM
 			include : FlatSlashShape anchor.x anchor.y (0.5 * OverlayStroke) (0.8 * stretch) (0.4 * stretch)
 
-		# Curly-tail shape
-		define [CurlyTailShape df fSerif] : glyph-proc
-			local fine : AdviceStroke 3.5
-			# local rinner : LongJut / 2 - fine / 2
-			local m : df.middle + [HSwToV HalfStroke]
-			# local x2 : mix SB m 0.25
-			# local y2 : - fine
-			if fSerif : include : HSerif.lt df.middle Ascender LongJut
+		CreateAccentedComposition 'lBar' 0x19A 'l' 'barOver'
+
+		create-glyph "lCurlyTail.serifless" : glyph-proc
+			local df : include : DivFrame para.advanceScaleI
+			include : df.markSet.b
+			local xMiddle : [XMiddleT MODE-L].[if para.isQuasiProportional 'Center' 'FlatTailed'] df
 			include : dispiro
 				widths.lhs
-				flat (m - [HSwToV Stroke]) Ascender [heading Downward]
-				curl (m - [HSwToV Stroke]) LongJut
-				CurlyTail.n fine 0 (m + LongJut) SB 0
-
-		create-glyph 'lCurlyTail.serifless' : glyph-proc
-			local df : include : DivFrame para.advanceScaleI
-			include : df.markSet.b
-			include : CurlyTailShape df false
-
-		create-glyph 'lCurlyTail.hooky' : glyph-proc
-			local df : include : DivFrame para.advanceScaleI
-			include : df.markSet.b
-			include : CurlyTailShape df true
+				flat (xMiddle - [HSwToV HalfStroke]) Ascender [heading Downward]
+				curl (xMiddle - [HSwToV HalfStroke]) (0 + LongVJut)
+				CurlyTail.n [AdviceStroke 3.5] 0 (xMiddle + [HSwToV HalfStroke] + LongJut) (SB - (Middle - xMiddle)) 0
+			create-forked-glyph "lCurlyTail.hooky" : ILSerifs.Hooky df Ascender 0 xMiddle
 
 		select-variant 'lCurlyTail' 0x234
 
-		create-glyph 'looprevesh' 0x1AA : glyph-proc
-			local df : include : DivFrame para.advanceScaleI
-			include : df.markSet.bp
-			local fine : AdviceStroke 4
-			include : dispiro
-				widths.center fine
-				g4.down.start df.middle (Ascender - fine * 1.5) [heading Downward]
-				arcvh
-				g4 (df.middle - fine * 1) (Ascender - fine * 2.5) [heading Leftward]
-				archv
-				g4 (df.middle - fine * 2) (Ascender - fine * 1.5) [heading Upward]
-				arcvh
-				g4 (df.middle - fine * 1) (Ascender - fine * 0.5) [heading Rightward]
-				archv
-				flat df.middle (Ascender - fine * 1.5) [widths.heading HalfStroke HalfStroke Downward]
-				curl df.middle 0 [heading Downward]
-				arcvh
-				straight.right.end (df.middle + HookX) (-Hook)
-
-	do "Tau"
+	do "Tau glyphs"
 		select-variant 'grek/tau' 0x3C4
 		select-variant 'cyrl/Twe/middle' (follow -- 'grek/tau/tailed')
 		select-variant 'cyrl/twe/middle' (follow -- 'grek/tau/tailed')

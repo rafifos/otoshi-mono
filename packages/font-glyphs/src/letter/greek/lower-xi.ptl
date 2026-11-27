@@ -1,6 +1,7 @@
 $$include '../../meta/macros.ptl'
 
-import [mix linreg clamp fallback] from "@iosevka/util"
+import [mix linreg clamp fallback SuffixCfg] from "@iosevka/util"
+import [Box] from "@iosevka/geometry/box"
 import [DesignParameters] from "../../meta/aesthetics.mjs"
 
 glyph-module
@@ -8,32 +9,88 @@ glyph-module
 glyph-block Letter-Greek-Lower-Xi : begin
 	glyph-block-import CommonShapes
 	glyph-block-import Common-Derivatives
+	glyph-block-import Mark-Adjustment : ExtendBelowBaseAnchors
+	glyph-block-import Letter-Arc-Hook : Flat
+	glyph-block-import Letter-Shared-Shapes : CyrDescender CyrTailDescender
 
 	define SHAPE-ROUNDED  0
 	define SHAPE-FLAT-TOP 1
 
-	define [LowerXiShape shape] : glyph-proc
-		local adaTop : ArchDepthAOf (ArchDepth * 0.45) Width
-		local adbTop : ArchDepthBOf (ArchDepth * 0.45) Width
-		local adaBot : ArchDepthAOf (ArchDepth * 0.55) Width
-		local adbBot : ArchDepthBOf (ArchDepth * 0.55) Width
+	define TAIL-CURLY                 0
+	define TAIL-STRAIGHT              1
+	define TAIL-DIAGONAL              2
+	define TAIL-STRAIGHT-SHARP-CORNER 3
+	define TAIL-DIAGONAL-SHARP-CORNER 4
 
+	define pyBar 0.55
+
+	define TailBot : (-LongVJut) + QuarterStroke
+	define [TailBendX] : [Math.max (0.5 * Hook) : HSwToV Stroke] + [Math.max TightBendInnerRadius : HSwToV QuarterStroke]
+	define [TailBendY] : [Math.max (0.5 * Hook)          Stroke] + [Math.max TightBendInnerRadius          QuarterStroke]
+
+	define [CurlyTailKnots xLowerArcLeft] : begin
+		local yCurlMid : mix Descender Stroke 0.5
+		local hookIn : Math.max
+			(Stroke - yCurlMid) * 1.1
+			[HSwToV Stroke] + [Math.max TightBendInnerDiameter HalfStroke]
+		return : list
+			arcvh 16
+			g4   [mix (xLowerArcLeft + [HSwToV Stroke]) (RightSB - [HSwToV Stroke]) 0.6] 0 [heading Rightward]
+			archv 16
+			g4.down.mid (RightSB - [HSwToV Stroke]) yCurlMid [heading Downward]
+			arcvh 16
+			flat                    (RightSB - hookIn)      (Descender + Stroke)
+			curl [Math.min Middle : (RightSB - hookIn) - 1] (Descender + Stroke)
+
+	define [StraightTailKnots yHoriz xDown wHoriz] : begin
+		local xTurn : xDown - [TailBendX]
+		local yCorner : yHoriz - [TailBendY]
+		return : list
+			arcvh.superness DesignParameters.tightHookSuperness
+			flat [Math.min (xTurn - TanSlope * Stroke) : Arch.adjust-x.bot [mix SB RightSB 0.55] Stroke] yHoriz wHoriz
+			curl xTurn yHoriz [heading Rightward]
+			archv.superness DesignParameters.tightHookSuperness
+			flat xDown yCorner [heading Downward]
+			curl xDown TailBot [heading Downward]
+
+	define [DiagonalTailKnots yHoriz xDown wHoriz] : begin
+		local xTurn : xDown - [TailBendX]
+		local yCorner : yHoriz - [TailBendY]
+		local xDiagEnd : xDown + [mix 0 Descender 0.24]
+		return : list
+			arcvh.superness DesignParameters.tightHookSuperness
+			flat [Math.min (xTurn - TanSlope * Stroke) : Arch.adjust-x.bot [mix SB RightSB 0.55] Stroke] yHoriz wHoriz
+			curl xTurn yHoriz [heading Rightward]
+			archv.superness DesignParameters.tightHookSuperness
+			flat xDown yCorner [widths.rhs Stroke]
+			curl xDiagEnd TailBot
+
+	define [LowerXiShape shape tail] : glyph-proc
+		local adaTop : ArchDepthAOf : ArchDepth * (1 - pyBar)
+		local adbTop : ArchDepthBOf : ArchDepth * (1 - pyBar)
+		local adaBot : ArchDepthAOf : ArchDepth * (0 + pyBar)
+		local adbBot : ArchDepthBOf : ArchDepth * (0 + pyBar)
+
+		local fineMid : Stroke * CThin
 		local fineTop : Stroke * CThinB
-		local fine : Stroke * CThin
 		local xBarStart : mix SB RightSB : match shape
 			[Just SHAPE-ROUNDED]  0.625
-			[Just SHAPE-FLAT-TOP] 0.75
+			[Just SHAPE-FLAT-TOP] 0.750
 		local xBarEnd : mix SB RightSB : match shape
-			[Just SHAPE-ROUNDED]  0.75
-			[Just SHAPE-FLAT-TOP] 0.85
-		local yBar : mix 0 Ascender 0.55
+			[Just SHAPE-ROUNDED]  0.750
+			[Just SHAPE-FLAT-TOP] 0.850
+		local yBarTop : mix Stroke Ascender pyBar
+		local yBarBot : yBarTop - Stroke
 
 		local xUpperArcLeft : match shape
-			[Just SHAPE-ROUNDED]  : SB + 0
+			[Just SHAPE-ROUNDED]  :      SB                + 0
 			[Just SHAPE-FLAT-TOP] : [mix SB RightSB 0.075] + OX
 		local xLowerArcLeft : match shape
-			[Just SHAPE-ROUNDED]  : SB + OX * 2
+			[Just SHAPE-ROUNDED]  :      SB                + OX * 2
 			[Just SHAPE-FLAT-TOP] : [mix SB RightSB 0.025] + OX * 2
+
+		local box : new Box yBarTop 0 xLowerArcLeft RightSB
+		local Arc : Flat box (sw -- Stroke)
 
 		include : match shape
 			[Just SHAPE-FLAT-TOP] : HBar.t SB RightSB Ascender
@@ -42,35 +99,46 @@ glyph-block Letter-Greek-Lower-Xi : begin
 		include : dispiro
 			match shape
 				[Just SHAPE-ROUNDED] : list
-					g4 (RightSB + O) (Ascender - Hook) [widths.lhs]
-					hookstart Ascender
+					g4   (RightSB + O) (Ascender - Hook) [widths.lhs]
+					HookStart Ascender
 				[Just SHAPE-FLAT-TOP] : list
-					flat xBarEnd (Ascender - Stroke + fineTop) [widths.lhs fineTop]
-					curl xBarStart (Ascender - Stroke + fineTop) [widths.lhs fineTop]
+					flat                    xBarEnd    ((Ascender - Stroke) + fineTop) [widths.lhs fineTop]
+					curl [Arch.adjust-x.top xBarStart] ((Ascender - Stroke) + fineTop) [widths.lhs fineTop]
 					archv 16
-			g4 xUpperArcLeft [YSmoothMidL Ascender (yBar - Stroke) adaTop adbTop] [widths.lhs]
+			g4   xUpperArcLeft [YSmoothMidL Ascender yBarBot adaTop adbTop] [widths.lhs]
 			arcvh 16
-			flat xBarStart (yBar - fine) [widths.lhs.heading fine Rightward]
-			curl xBarEnd (yBar - fine) [widths.lhs.heading fine Rightward]
+			flat [Arch.adjust-x.bot xBarStart] (yBarTop - fineMid) [widths.lhs.heading fineMid Rightward]
+			curl                    xBarEnd    (yBarTop - fineMid) [widths.lhs.heading fineMid Rightward]
 		include : dispiro
-			flat xBarEnd (yBar - Stroke + fine) [widths.lhs.heading fine Leftward]
-			curl xBarStart (yBar - Stroke + fine) [widths.lhs.heading fine Leftward]
+			flat                    xBarEnd    (yBarBot + fineMid) [widths.lhs.heading fineMid Leftward]
+			curl [Arch.adjust-x.top xBarStart] (yBarBot + fineMid) [widths.lhs.heading fineMid Leftward]
 			archv 16
-			g4 xLowerArcLeft (0.9 * [YSmoothMidL (yBar - Stroke) Stroke adaBot adbBot]) [widths.lhs]
-			arcvh 16
-			g4 [mix (xLowerArcLeft + [HSwToV Stroke]) (RightSB - [HSwToV Stroke]) 0.6] 0 [heading Rightward]
-			archv 16
-			g4.down.mid (RightSB - [HSwToV Stroke]) [mix Descender Stroke 0.5] [heading Downward]
-			arcvh 16
-			flat (RightSB - (Stroke - [mix Descender Stroke 0.5]) * 1.1) (Descender + Stroke)
-			curl [Math.min (RightSB - (Stroke - [mix Descender Stroke 0.5]) * 1.1 - 1) [mix SB RightSB 0.5]] (Descender + Stroke)
+			g4   xLowerArcLeft [mix 0 [YSmoothMidL yBarTop 0 adaBot adbBot] 0.9] [widths.lhs]
+			match tail
+				[Just TAIL-CURLY] : CurlyTailKnots xLowerArcLeft
+				[Just TAIL-STRAIGHT] : StraightTailKnots Stroke RightSB [widths.rhs.heading Stroke Rightward]
+				[Just TAIL-DIAGONAL] : DiagonalTailKnots Stroke RightSB [widths.rhs.heading Stroke Rightward]
+				__ : Arc.hookEndR
+		include : match tail
+			([Just TAIL-STRAIGHT] || [Just TAIL-DIAGONAL]) : ExtendBelowBaseAnchors TailBot
+			[Just TAIL-STRAIGHT-SHARP-CORNER] : CyrDescender.r     RightSB 0 RightSB
+			[Just TAIL-DIAGONAL-SHARP-CORNER] : CyrTailDescender.r RightSB 0 RightSB
+			__ : begin [glyph-proc]
 
-	create-glyph 'grek/xi.flatTop' : glyph-proc
-		include : MarkSet.bp
-		include : LowerXiShape SHAPE-FLAT-TOP
+	define LowerXiConfig : SuffixCfg.weave
+		object
+			flatTop                   SHAPE-FLAT-TOP
+			rounded                   SHAPE-ROUNDED
+		object
+			""                      { TAIL-CURLY                 'bp' }
+			straightTail            { TAIL-STRAIGHT              'b'  }
+			diagonalTail            { TAIL-DIAGONAL              'b'  }
+			straightTailSharpCorner { TAIL-STRAIGHT-SHARP-CORNER 'b'  }
+			diagonalTailSharpCorner { TAIL-DIAGONAL-SHARP-CORNER 'b'  }
 
-	create-glyph 'grek/xi.rounded' : glyph-proc
-		include : MarkSet.bp
-		include : LowerXiShape SHAPE-ROUNDED
+	foreach { suffix { shape { tail mk } } } [Object.entries LowerXiConfig] : do
+		create-glyph "grek/xi.\(suffix)" : glyph-proc
+			include : MarkSet.(mk)
+			include : LowerXiShape shape tail
 
 	select-variant 'grek/xi' 0x3BE

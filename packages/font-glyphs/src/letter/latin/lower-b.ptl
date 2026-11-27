@@ -9,95 +9,163 @@ glyph-block Letter-Latin-Lower-B : begin
 	glyph-block-import CommonShapes
 	glyph-block-import Common-Derivatives
 	glyph-block-import Mark-Adjustment : LeaningAnchor
+	glyph-block-import Letter-Shared : CreateAccentedComposition
 	glyph-block-import Letter-Shared-Shapes : OBarLeft TopHook
 	glyph-block-import Letter-Shared-Shapes : LetterBarOverlay PalatalHook
 
-	define [ToothedBody yTop] : union
-		OBarLeft.shape
-		VBar.l SB 0 yTop
+	define [ToothedBody df yTop] : glyph-proc
+		include : OBarLeft.shape
+			top   -- XH
+			bot   -- 0
+			left  -- df.leftSB
+			right -- df.rightSB
+			sw    -- df.mvs
+			fine  -- df.shoulderFine
+			ada   -- df.smallArchDepthA
+			adb   -- df.smallArchDepthB
+		include : tagged 'strokeL' : VBar.l df.leftSB 0 yTop df.mvs
+		set-base-anchor 'palatalHookAttach'
+			mix [Arch.adjust-x.bot [mix (df.leftSB + [HSwToV : df.mvs - df.shoulderFine]) (df.rightSB - OX) 0.5] (sw -- df.mvs)] (df.rightSB - OX) 0.75
+			mix O df.smallArchDepthA [archv.yFromX 0.75]
 
-	define [BottomCutBody yTop] : union
-		OBarLeft.shape
-		VBar.l SB HalfStroke yTop
-		spiro-outline
-			corner  SB                    0
-			corner  SB                    HalfStroke
-			corner (SB + [HSwToV Stroke]) HalfStroke
+	define [BottomCutBody df yTop] : glyph-proc
+		include : OBarLeft.shape
+			top   -- XH
+			bot   -- 0
+			left  -- df.leftSB
+			right -- df.rightSB
+			sw    -- df.mvs
+			fine  -- df.shoulderFine
+			ada   -- df.smallArchDepthA
+			adb   -- df.smallArchDepthB
+		include : tagged 'strokeL' : union [VBar.l df.leftSB HalfStroke yTop df.mvs] : spiro-outline
+			corner  df.leftSB                    0
+			corner  df.leftSB                    HalfStroke
+			corner (df.leftSB + [HSwToV df.mvs]) HalfStroke
+		set-base-anchor 'palatalHookAttach'
+			mix [Arch.adjust-x.bot [mix (df.leftSB + [HSwToV : df.mvs - df.shoulderFine]) (df.rightSB - OX) 0.5] (sw -- df.mvs)] (df.rightSB - OX) 0.75
+			mix O df.smallArchDepthA [archv.yFromX 0.75]
 
-	define [ToothlessCornerBody yTop] : union
-		OBarLeft.toothless (rise -- DToothlessRise) (mBlend -- DMBlend)
-		VBar.l SB DToothlessRise yTop
+	define [FlatBottomBody df yTop] : glyph-proc
+		include : OBarLeft.toothlessCorner (rise -- 0)
+			top   -- XH
+			bot   -- 0
+			left  -- df.leftSB
+			right -- df.rightSB
+			sw    -- df.mvs
+			fine  -- df.shoulderFine
+			ada   -- df.smallArchDepthA
+			adb   -- df.smallArchDepthB
+		include : tagged 'strokeL' : VBar.l df.leftSB 0 yTop df.mvs
+		set-base-anchor 'palatalHookAttach'
+			mix [Arch.adjust-x.bot [mix df.leftSB (df.rightSB - OX) 0.5] (sw -- df.mvs)] (df.rightSB - OX) 0.75
+			mix 0 df.smallArchDepthA [archv.yFromX 0.75]
 
-	define [ToothlessRoundedBody yTop] : OBarLeft.rounded (yTerminal -- yTop)
+	define [ToothlessCornerBody df yTop] : glyph-proc
+		include : OBarLeft.toothlessCorner (rise -- DToothlessRise)
+			top   -- XH
+			bot   -- 0
+			left  -- df.leftSB
+			right -- df.rightSB
+			sw    -- df.mvs
+			fine  -- df.shoulderFine
+			ada   -- df.smallArchDepthA
+			adb   -- df.smallArchDepthB
+		include : tagged 'strokeL' : VBar.l df.leftSB DToothlessRise yTop df.mvs
+		set-base-anchor 'palatalHookAttach'
+			mix [Arch.adjust-x.bot [mix df.leftSB (df.rightSB - OX) 0.5] (sw -- df.mvs)] (df.rightSB - OX) 0.75
+			mix O df.smallArchDepthA [archv.yFromX 0.75]
 
-	define [LTSerifs] : tagged 'serifLT' : HSerif.lt SB Ascender SideJut
-	define [LBSerifs] : tagged 'serifLB' : HSerif.lb SB 0 SideJut
-	define [FullSerifs] : composite-proc [LTSerifs] [LBSerifs]
+	define [ToothlessRoundedBody df yTop] : glyph-proc
+		include : OBarLeft.toothlessRounded (yTerminal -- yTop)
+			top   -- XH
+			bot   -- 0
+			left  -- df.leftSB
+			right -- df.rightSB
+			sw    -- df.mvs
+			fine  -- df.shoulderFine
+			ada   -- df.smallArchDepthA
+			adb   -- df.smallArchDepthB
+		set-base-anchor 'palatalHookAttach'
+			mix [Arch.adjust-x.bot [mix df.leftSB (df.rightSB - OX) 0.5] (sw -- df.mvs)] (df.rightSB - OX) 0.75
+			mix O df.smallArchDepthA [archv.yFromX 0.75]
+
+	define [LTSerifs df] : tagged 'serifLT' : HSerif.lt df.leftSB Ascender SideJut df.mvs
+	define [LBSerifs df] : tagged 'serifLB' : HSerif.lb df.leftSB 0        SideJut df.mvs
+	define [FullSerifs df] : composite-proc [LTSerifs df] [LBSerifs df]
 
 	define BConfig : SuffixCfg.weave
 		object # body
-			toothed           ToothedBody
+			""                ToothedBody
+			bottomCut         BottomCutBody
+			flatBottom        FlatBottomBody
 			toothlessCorner   ToothlessCornerBody
 			toothlessRounded  ToothlessRoundedBody
-			bottomCut         BottomCutBody
 		object # serifs
 			serifless       { no-shape   false  }
 			motionSerifed   { LTSerifs   true   }
 			bottomSerifed   { LBSerifs   false  }
 			serifed         { FullSerifs true   }
 
-	foreach { suffix { Body {Serifs doTS} }} [Object.entries BConfig] : do
-		local yOverlay : mix XH (Ascender - [if doTS Stroke 0]) 0.5
+	foreach { suffix { Body { Serifs doST } } } [Object.entries BConfig] : do
+		define yOverlay : mix XH (Ascender - [if doST Stroke 0]) 0.5
+
 		create-glyph "b.\(suffix)" : glyph-proc
 			include : MarkSet.b
-			include : Body Ascender
-			include : Serifs
+			include : Body   [DivFrame 1] Ascender
+			include : Serifs [DivFrame 1]
 			include : LeaningAnchor.Above.VBar.l SB
 			set-base-anchor 'overlayOnExtension' (SB + [HSwToV HalfStroke]) yOverlay
 			set-base-anchor 'overlay' Middle (XH / 2)
+			set-base-anchor 'strike'  Middle (XH / 2)
 
 		create-glyph "bStroke.\(suffix)" : glyph-proc
 			include [refer-glyph "b.\(suffix)"] AS_BASE ALSO_METRICS
-			include : LetterBarOverlay.l.in SB XH (Ascender - [if doTS Stroke 0])
+			include : LetterBarOverlay.l.in SB XH (Ascender - [if doST Stroke 0])
 
 		create-glyph "bSlash.\(suffix)" : glyph-proc
 			include [refer-glyph "b.\(suffix)"] AS_BASE ALSO_METRICS
 			include : dispiro
 				widths.center OverlayStroke
-				flat [mix SB 0       0.7]   (yOverlay - Ascender * 0.1)
-				curl [mix SB RightSB 0.625] (yOverlay + Ascender * 0.05)
+				flat [mix SB 0       0.700] (yOverlay - 0.10 * (Ascender - 0))
+				curl [mix SB RightSB 0.625] (yOverlay + 0.05 * (Ascender - 0))
 
 		create-glyph "latn/be.\(suffix)" : glyph-proc
 			include : MarkSet.b
-			include : Body Ascender
-			local xLeft : SB - O
-			local xRight : mix SB RightSB 0.9
-			include : HBar.t xLeft xRight Ascender
-			include : Serifs
-			if doTS : include : VSerif.dr xRight Ascender VJut
-			include : LeaningAnchor.Above.VBar.m [mix xLeft xRight 0.5]
+			include : Body   [DivFrame 1] Ascender
+			include : Serifs [DivFrame 1]
+			local xTopRight : mix SB RightSB 0.9
+			include : HBar.t (SB - O) xTopRight Ascender
+			if doST : include : VSerif.dr xTopRight Ascender [Math.min VJut : mix Stroke (Ascender - XH) 0.5]
+			include : LeaningAnchor.Above.At [mix SB xTopRight 0.5]
 
-		if [not doTS] : create-glyph "bHookTop.\(suffix)" : glyph-proc
+		if [not doST] : create-glyph "bHookTop.\(suffix)" : glyph-proc
 			include : MarkSet.b
-			include : Body XH
+			include : Body   [DivFrame 1] XH
+			include : Serifs [DivFrame 1]
 			include : TopHook.toRight.lBarInner SB (XH / 2) Ascender
-			include : Serifs
 			include : LeaningAnchor.Above.VBar.l SB
 
-	select-variant 'b'       'b'
-	select-variant 'bStroke' 0x180  (follow -- 'b')
-	select-variant 'bSlash'  0x2422 (follow -- 'b')
-	select-variant 'latn/be' 0x183  (follow -- 'b')
-
-	derive-composites 'bPalatalHook' 0x1D80 'b' : PalatalHook.r
-		x -- [mix [arch.adjust-x.bot Middle] RightSB 0.75]
-		y -- 0
-		yAttach -- [mix O SmallArchDepthA : archv.yFromX 0.75]
-
+	select-variant 'b' 'b'
 	link-reduced-variant 'b/sansSerif' 'b' MathSansSerif
+
+	select-variant 'bStroke' 0x180 (follow -- 'b')
+	CreateAccentedComposition 'bBar' null 'b' 'hStrike'
+
+	select-variant 'bSlash' 0x2422 (follow -- 'b')
+	select-variant 'latn/be' 0x183 (follow -- 'b')
+
 	select-variant 'bHookTop' 0x253
 
-	derive-multi-part-glyphs 'bDot' 0x1E03 {'b' 'dotAbove'} : lambda [srcs gr] : glyph-proc
+	derive-glyphs 'bPalatalHook' 0x1D80 'b' : lambda [src gr] : glyph-proc
+		include [refer-glyph src] AS_BASE ALSO_METRICS
+		local attach : currentGlyph.gizmo.unapply (currentGlyph.baseAnchors.palatalHookAttach || currentGlyph.baseAnchors.bottomRight)
+		include : PalatalHook.r
+			x -- attach.x
+			y -- 0
+			yAttach -- attach.y
+
+	derive-multi-part-glyphs 'bDot' 0x1E03 { 'b' 'dotAbove' } : lambda [srcs gr] : glyph-proc
 		local { base mark } srcs
 		include : refer-glyph mark
 		include : Translate (Width + [HSwToV HalfStroke]) 0

@@ -8,7 +8,7 @@ glyph-module
 glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 	glyph-block-import CommonShapes
 	glyph-block-import Common-Derivatives
-	glyph-block-import Symbol-Geometric-Shared : GeometricDim UnicodeWeightGrade GeometricSizes
+	glyph-block-import Symbol-Geometric-Shared : GeometricDim GeometricSizes
 
 	define Geom : GeometricDim MosaicUnitWidth MosaicWidth
 	define Size : GeometricSizes Geom
@@ -209,6 +209,10 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 			list 0x25F5 'whiteCircle' 0 1 1 0
 			list 0x25F6 'whiteCircle' 0 0 1 1
 			list 0x25F7 'whiteCircle' 1 0 0 1
+			list 0x1F1AE 'whiteCircle' 0 1 1 1
+			list 0x1F7FA 'whiteSquare' 0 1 1 1
+			list 0x1F7FB 'whiteSquare' 1 1 0 1
+			list 0x1F7FC 'whiteSquare' 1 1 1 1
 		foreach { u frame T L B R } [items-of quarterLineParts] : begin
 			create-glyph [MangleName : NameUni u] [MangleUnicode u] : glyph-proc
 				local hh : HSwToV : 0.5 * GeometryStroke
@@ -217,10 +221,10 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 				set-width Geom.Width
 				include : union
 					refer-glyph [MangleName frame]
-					if L [HBar.m (Geom.MidX - Geom.Size + hh) (Geom.MidX + hh) Geom.MidY s] [glyph-proc]
-					if R [HBar.m (Geom.MidX + Geom.Size - hh) (Geom.MidX - hh) Geom.MidY s] [glyph-proc]
-					if T [VBar.m Geom.MidX (Geom.MidY + Geom.Size - hv) (Geom.MidY - hv) s] [glyph-proc]
-					if B [VBar.m Geom.MidX (Geom.MidY - Geom.Size + hv) (Geom.MidY + hv) s] [glyph-proc]
+					if L [HBar.m (Geom.MidX - Geom.Size + hh) (Geom.MidX + hh) Geom.MidY s] [no-shape]
+					if R [HBar.m (Geom.MidX + Geom.Size - hh) (Geom.MidX - hh) Geom.MidY s] [no-shape]
+					if T [VBar.m Geom.MidX (Geom.MidY + Geom.Size - hv) (Geom.MidY - hv) s] [no-shape]
+					if B [VBar.m Geom.MidX (Geom.MidY - Geom.Size + hv) (Geom.MidY + hv) s] [no-shape]
 
 	do "Three-Dimensional Arrow head"
 		define arrowHeadParts : list
@@ -237,7 +241,7 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 	do "Diamond minus white X"
 		create-glyph [MangleName "blackDiamondMinusWhiteX"] [MangleUnicode 0x2756] : glyph-proc
 			set-width Geom.Width
-			local gap : Math.max (0.2 * Geom.Size) [UnicodeWeightGrade 4 Geom.Scalar]
+			local gap : Math.max (0.2 * Geom.Size) [UnicodeWeightGrade 400 Geom.Scalar GeometryStroke]
 			include : difference
 				refer-glyph : MangleName "blackDiamond"
 				dispiro
@@ -248,10 +252,10 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 					curl (Geom.MidX - Geom.Size) (Geom.MidY + Geom.Size)
 
 	do "Moon Phases"
-		alias [MangleName 'newMoon'] [MangleUnicode 0x1F311] [MangleName 'blackCircle']
+		alias [MangleName 'newMoon']          [MangleUnicode 0x1F311] [MangleName 'blackCircle']
 		alias [MangleName 'firstQuarterMoon'] [MangleUnicode 0x1F313] [MangleName : NameUni 0x25D0]
-		alias [MangleName 'fullMoon'] [MangleUnicode 0x1F315] [MangleName 'whiteCircle']
-		alias [MangleName 'lastQuarterMoon'] [MangleUnicode 0x1F317] [MangleName : NameUni 0x25D1]
+		alias [MangleName 'fullMoon']         [MangleUnicode 0x1F315] [MangleName 'whiteCircle']
+		alias [MangleName 'lastQuarterMoon']  [MangleUnicode 0x1F317] [MangleName : NameUni 0x25D1]
 
 		define [WaxingMoonMask] : union
 			MaskLeft Geom.MidX
@@ -295,7 +299,7 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 					FlipAround Geom.MidX Geom.MidY
 
 	do "Partial White Circle"
-		local yOffset : -Geom.Size / 2
+		local yOffset : Geom.Size * (-0.5)
 
 		create-glyph [MangleName 'arc'] [MangleUnicode 0x2312] : glyph-proc
 			set-width Geom.Width
@@ -329,7 +333,7 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 							dispiro [widths.rhs GeometryStroke] [corner Geom.MidX Geom.MidY] [corner Geom.Left  Geom.Top]
 
 	do "Miscellaneous"
-		glyph-block-import Symbol-Arrow : TrigArrowShape
+		glyph-block-import Symbol-Arrow-Shared : TrigArrowShape
 
 		define fineGeometryStroke : AdviceStroke2 4 4 Geom.Size
 		create-glyph [MangleName 'positionIndicator'] [MangleUnicode 0x2316] : glyph-proc
@@ -477,8 +481,8 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 			include : intersection
 				refer-glyph : MangleName 'blackDiamond'
 				union
-					ExtLineLhs 4 OperatorStroke (Geom.MidX - Geom.Size) Geom.MidY Geom.MidX (Geom.MidY - Geom.Size)
-					ExtLineLhs 4 OperatorStroke Geom.MidX (Geom.MidY - Geom.Size) (Geom.MidX + Geom.Size) Geom.MidY
+					ExtLineLhs (Geom.MidX - Geom.Size) Geom.MidY Geom.MidX (Geom.MidY - Geom.Size) OperatorStroke 4
+					ExtLineLhs Geom.MidX (Geom.MidY - Geom.Size) (Geom.MidX + Geom.Size) Geom.MidY OperatorStroke 4
 
 		create-glyph [MangleName 'eightPointedCircledOpenCenterStar'] [MangleUnicode 0x2742] : glyph-proc
 			set-width Geom.Width
@@ -487,6 +491,14 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 					refer-glyph : MangleName 'blackCircle'
 					refer-glyph : MangleName 'eightPointedStarMask'
 				refer-glyph : MangleName 'whiteSlightlySmallCircle'
+
+		create-glyph [MangleName 'uni1F7DA'] [MangleUnicode 0x1F7DA] : glyph-proc
+			set-width Geom.Width
+			include : difference
+				refer-glyph : MangleName 'blackCircle'
+				difference
+					VBar.m Geom.MidX (Geom.MidY + Geom.Size - GeometryStroke / 2) (Geom.MidY - Geom.Size + GeometryStroke / 2) GeometryStroke
+					refer-glyph : MangleName 'whiteCircle'
 
 	do "Compositions"
 		glyph-block-import Symbol-Punctuation-Bar : BarShape
@@ -562,7 +574,7 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 			local stroke Size.SlightlySmall.sw
 			local offsetX : radius / 2 - stroke / 4
 			include : union
-				with-transform [Translate offsetX 0] : refer-glyph : MangleName 'whiteSlightlySmallCircle'
+				with-transform [Translate (+offsetX) 0] : refer-glyph : MangleName 'whiteSlightlySmallCircle'
 				with-transform [Translate (-offsetX) 0] : refer-glyph : MangleName 'whiteSlightlySmallCircle'
 
 		create-glyph [MangleName 'divorceSymbol'] [MangleUnicode 0x26AE] : glyph-proc
@@ -570,7 +582,7 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 			local offsetX : Geom.Size * Size.SlightlySmall.size + [HSwToV : Size.SlightlySmall.sw / 2]
 			local offsetY : Geom.Size * Size.MediumSmall.size
 			include : union
-				with-transform [Translate offsetX 0] : refer-glyph : MangleName 'whiteSlightlySmallCircle'
+				with-transform [Translate (+offsetX) 0] : refer-glyph : MangleName 'whiteSlightlySmallCircle'
 				with-transform [Translate (-offsetX) 0] : refer-glyph : MangleName 'whiteSlightlySmallCircle'
 				VBar.m Geom.MidX (Geom.MidY - offsetY) (Geom.MidY + offsetY) Size.SlightlySmall.sw
 
@@ -579,6 +591,6 @@ glyph-block Symbol-Geometric-Masked : for-width-kinds WideWidth1
 			local offsetX : MosaicWidth / 4
 			local offsetBar : offsetX - Geom.Size * Size.SlightlySmall.size + [HSwToV : Size.SlightlySmall.sw / 2]
 			include : union
-				with-transform [Translate offsetX 0] : refer-glyph : MangleName 'whiteSlightlySmallCircle'
+				with-transform [Translate (+offsetX) 0] : refer-glyph : MangleName 'whiteSlightlySmallCircle'
 				with-transform [Translate (-offsetX) 0] : refer-glyph : MangleName 'whiteSlightlySmallCircle'
 				HBar.m (Geom.MidX - offsetBar) (Geom.MidX + offsetBar) Geom.MidY Size.SlightlySmall.sw

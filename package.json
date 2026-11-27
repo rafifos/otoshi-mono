@@ -1,35 +1,29 @@
 {
   "name": "@iosevka/monorepo",
-  "version": "33.2.0",
+  "version": "34.9.2",
   "workspaces": [
     "packages/*",
     "tools/*"
   ],
   "scripts": {
     "build": "verda -f verdafile.mjs",
-    "bump-ver": "node tools/misc/src/update-package-json-version.mjs && npm install && node tools/misc/src/generate-ttfa-ranges.mjs",
+    "bump-ver": "node tools/misc/src/update-package-json-version.mjs && npm install && verda -f verdafile.mjs regenerate-code",
     "clean": "verda -f verdafile.mjs clean",
-    "lint": "eslint",
-    "lint:fix": "eslint --fix",
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write",
     "copy-char-name-to-markdown": "node tools/misc/src/copy-char-name-to-markdown.mjs"
   },
   "dependencies": {
     "@iarna/toml": "^2.2.5",
     "deep-equal": "^2.2.3",
-    "otb-ttc-bundle": "^1.7.5",
-    "semver": "^7.6.3",
-    "uuid": "^11.0.5",
-    "verda": "^1.12.3",
-    "which": "^5.0.0"
+    "otb-ttc-bundle": "^1.8.1",
+    "semver": "^7.8.5",
+    "verda": "^1.14.0",
+    "which": "^7.0.0"
   },
   "devDependencies": {
-    "eslint": "^9.18.0",
-    "eslint-config-prettier": "^10.0.1",
-    "eslint-plugin-prettier": "^5.2.3",
-    "eslint-plugin-import": "^2.31.0",
-    "glob": "^11.0.1",
-    "patel": "^0.41.0",
-    "prettier": "^3.4.2"
+    "@biomejs/biome": "^2.6.2",
+    "patel": "^0.41.1"
   },
   "engines": {
     "node": ">=16.0.0"
